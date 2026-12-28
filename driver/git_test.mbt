@@ -171,3 +171,34 @@ async test "written files are no part of the files tested nor of a commit's, by 
     assert_eq(declared.differ(later), ["bud", "leaf"])
   })
 }
+
+///|
+async test "a tracked file that .gitignore names is among the files tested" {
+  @scratch.with_dir("tracked-ignored", dir => {
+    ignore(git(dir, ["init", "--quiet"]))
+    @fs.write_text("\{dir}/kept.log", "one\n")
+    commit(dir, "first")
+    @fs.write_text("\{dir}/.gitignore", "*.log\n")
+    commit(dir, "second")
+    let tree = git(dir, ["rev-parse", "HEAD^{tree}"])
+    assert_eq(@driver.tested(dir).tree, tree)
+    @fs.write_text("\{dir}/kept.log", "two\n")
+    assert_not_eq(@driver.tested(dir).tree, tree)
+  })
+}
+
+///|
+async test "commits have git's own trees unless the written files are asked out" {
+  @scratch.with_dir("own-trees", dir => {
+    ignore(git(dir, ["init", "--quiet"]))
+    @fs.write_text("\{dir}/rollcall.toml", "[written]\n\"times\" = \"times\"\n")
+    @fs.write_text("\{dir}/times", "1\n")
+    commit(dir, "first")
+    let own = git(dir, ["rev-parse", "HEAD^{tree}"])
+    assert_eq(@driver.commits(dir, "HEAD", most=1)[0].tree, own)
+    assert_not_eq(
+      @driver.commits(dir, "HEAD", most=1, written=true)[0].tree,
+      own,
+    )
+  })
+}

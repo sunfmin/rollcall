@@ -59,18 +59,12 @@ pub(all) struct Files {
 ///|
 /// The paths that are not the same in both, in order.
 pub fn Files::differ(self : Files, other : Files) -> Array[String] {
-  let paths = []
-  for path, entry in self.entries {
-    if other.entries.get(path) != Some(entry) {
-      paths.push(path)
-    }
-  }
-  for path in other.entries.keys() {
-    if !self.entries.contains(path) {
-      paths.push(path)
-    }
-  }
+  let all = [..self.entries.keys(), ..other.entries.keys()]
+  let paths = all.filter(path => {
+    self.entries.get(path) != other.entries.get(path)
+  })
   paths.sort_by((a, b) => a.lexical_compare(b))
+  paths.dedup()
   paths
 }
 
@@ -79,31 +73,19 @@ pub fn Files::differ(self : Files, other : Files) -> Array[String] {
 /// among them, ignored files are not. The repository is not touched: the
 /// index is a copy, and new objects go to a directory that is removed.
 pub async fn tested(root : String) -> Files {
-  indexed(root, async fn(env, own) {
-    let index = env["GIT_INDEX_FILE"]
-    if @fs.exists(own) {
-      // With its time, by which git knows which files it must read again.
-      ignore(@process.run("/bin/cp", ["-p", own, index]))
-    }
-    ignore(git(root, ["add", "--all", "--", ":/"], env~))
-  })
+  indexed(root, ["add", "--all", "--", ":/"])
 }
 
 ///|
 /// The files of `commit`.
 pub async fn committed(root : String, commit : String) -> Files {
-  indexed(root, async fn(env, _) {
-    ignore(git(root, ["read-tree", "--end-of-options", commit], env~))
-  })
+  indexed(root, ["read-tree", "--end-of-options", commit])
 }
 
 ///|
-/// The files in an index that `fill` makes, given the environment that says
-/// where, and the repository's own index.
-async fn indexed(
-  root : String,
-  fill : async (Map[String, String], String) -> Unit,
-) -> Files {
+/// The files in the index that git's `fill` makes of a copy of the repository's
+/// own.
+async fn indexed(root : String, fill : Array[String]) -> Files {
   with_tmp(async fn(tmp) {
     let paths = git(root, [
       "rev-parse", "--path-format=absolute", "--git-path", "index", "--git-path",
@@ -112,46 +94,45 @@ async fn indexed(
     guard paths.split("\n").collect() is [index, objects, ..] else {
       raise Failed("git rev-parse in \{root}: \{paths}")
     }
+    // With its time, by which git knows which files it must read again.
+    // Before the first commit there is none, and git makes one.
+    ignore(
+      @process.run(
+        "/bin/cp",
+        ["-p", index.to_owned(), "\{tmp}/index"],
+        stderr=Discard,
+        accepted_exit_code=_ => true,
+      ),
+    )
     @fs.mkdir("\{tmp}/objects")
     let env = {
       "GIT_INDEX_FILE": "\{tmp}/index",
       "GIT_OBJECT_DIRECTORY": "\{tmp}/objects",
       "GIT_ALTERNATE_OBJECT_DIRECTORIES": objects.to_owned(),
     }
-    fill(env, index.to_owned())
+    ignore(git(root, fill, env~))
+    // It fails when there is no such file: then none is declared.
+    let declared = git(root, ["cat-file", "blob", ":./rollcall.toml"], env~, accepted=_ => {
+      true
+    })
+    let globs = @manifest.written(declared)
     let entries : Map[String, String] = Map([])
-    let listed = git(root, ["ls-files", "--stage", "-z", "--", ":/"], env~)
-    for line in listed.split("\u0000") {
-      if line.split_once("\t") is Some((entry, path)) {
+    let written = []
+    for
+      line in git(root, ["ls-files", "--stage", "-z", "--", ":/"], env~).split(
+        "\u0000",
+      ) {
+      guard line.split_once("\t") is Some((entry, path)) else { continue }
+      if globs.any(glob => @claims.matches(glob, path)) {
+        written.push("\{path}\u0000")
+      } else {
         entries[path.to_owned()] = entry.to_owned()
       }
     }
-    let globs = match entries.get("rollcall.toml") {
-      Some(entry) if entry.split(" ").collect() is [_, blob, ..] =>
-        @manifest.written(
-          git(root, ["cat-file", "blob", blob.to_owned()], env~),
-        )
-      _ => []
-    }
-    let written = [
-      for path in entries.keys() if globs.any(glob => {
-        @claims.matches(glob, path)
-      }) => path
-    ]
-    if !written.is_empty() {
-      let list = "\{tmp}/written"
-      @fs.write_text(list, [ for path in written => "\{path}\u0000" ].join(""))
-      git(
-        root,
-        ["update-index", "--force-remove", "-z", "--stdin"],
-        env~,
-        stdin=FromFile(list),
-      )
-      |> ignore
-      for path in written {
-        entries.remove(path)
-      }
-    }
+    let list = "\{tmp}/written"
+    @fs.write_text(list, written.join(""))
+    let remove = ["update-index", "--force-remove", "-z", "--stdin"]
+    ignore(git(root, remove, env~, stdin=FromFile(list)))
     { tree: git(root, ["write-tree"], env~).trim().to_owned(), entries, }
   })
 }
