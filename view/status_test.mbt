@@ -240,27 +240,30 @@ fn example() -> @view.Status {
 
 ///|
 test "the status in words" {
-  inspect(example().words(), content=(
-    #|shop c0, 7 checks: 3 passed, 1 failed, 1 not checked, 2 never ran
-    #|
-    #|failed
-    #|  Video  north: exit 1 (3.0 s, 2026-03-01 09:01Z)
-    #|         passed on south (CI mac), 2.3 s, 2026-03-01 09:11Z
-    #|not checked
-    #|  Arm  south (CI mac): needs arm
-    #|       could run on: north
-    #|never ran for these files
-    #|  Pay      no machine seen has phone
-    #|  Windows  could run on: north, south
-    #|           last passed 2 commits ago, on north, 2026-03-01 09:00Z
-    #|passed, with its seconds
-    #|  north / south  Cart 12.0/2.3  Search 0.5/2.3
-    #|  north alone    Slow 100.0
-    #|records of these files
-    #|  north  4 checks, 2026-03-01 09:00Z to 2026-03-01 09:03Z
-    #|  south  4 checks, 2026-03-01 09:10Z to 2026-03-01 09:13Z, CI run 77
-    #|next: rollcall run --missing
-  ))
+  inspect(
+    example().words(),
+    content=(
+      #|shop c0, 7 checks: 3 passed, 1 failed, 1 not checked, 2 never ran
+      #|
+      #|failed
+      #|  Video  north: exit 1 (3.0 s, 2026-03-01 09:01Z)
+      #|         passed on south (CI mac), 2.3 s, 2026-03-01 09:11Z
+      #|not checked
+      #|  Arm  south (CI mac): needs arm
+      #|       could run on: north
+      #|never ran for these files
+      #|  Pay      no machine seen has phone
+      #|  Windows  could run on: north, south
+      #|           last passed 2 commits ago, on north, 2026-03-01 09:00Z
+      #|passed, with its seconds
+      #|  north / south  Cart 12.0/2.3  Search 0.5/2.3
+      #|  north alone    Slow 100.0
+      #|records of these files
+      #|  north  4 checks, 2026-03-01 09:00Z to 2026-03-01 09:03Z
+      #|  south  4 checks, 2026-03-01 09:10Z to 2026-03-01 09:13Z, CI run 77
+      #|next: rollcall run --missing
+    ),
+  )
 }
 
 ///|
@@ -296,87 +299,90 @@ test "the status in JSON" {
       history~,
     ),
   )
-  inspect(json.stringify(indent=1), content=(
-    #|{
-    #| "project": "shop",
-    #| "commit": "c0",
-    #| "tree": "t0",
-    #| "counts": {
-    #|  "checks": 3,
-    #|  "passed": 0,
-    #|  "failed": 1,
-    #|  "not_checked": 1,
-    #|  "never_ran": 1
-    #| },
-    #| "checks": [
-    #|  {
-    #|   "check": "Video",
-    #|   "category": "Core",
-    #|   "state": "failed",
-    #|   "ran": [
-    #|    {
-    #|     "place": "north",
-    #|     "result": "failed",
-    #|     "reason": "exit 1",
-    #|     "at": 1772355600000,
-    #|     "seconds": 3,
-    #|     "cpu_seconds": 4,
-    #|     "busy": 0.5,
-    #|     "round": null,
-    #|     "ci_run": null
-    #|    }
-    #|   ],
-    #|   "could_run": [],
-    #|   "nowhere": [],
-    #|   "last_passed": null
-    #|  },
-    #|  {
-    #|   "check": "Arm",
-    #|   "category": "Core",
-    #|   "state": "not_checked",
-    #|   "ran": [
-    #|    {
-    #|     "place": "north",
-    #|     "result": "not_checked",
-    #|     "reason": "needs arm; half",
-    #|     "at": 1772355600000,
-    #|     "seconds": 1,
-    #|     "cpu_seconds": 1,
-    #|     "busy": 0.5,
-    #|     "round": "mac",
-    #|     "ci_run": "77"
-    #|    }
-    #|   ],
-    #|   "could_run": [],
-    #|   "nowhere": [
-    #|    "arm"
-    #|   ],
-    #|   "last_passed": null
-    #|  },
-    #|  {
-    #|   "check": "Pay",
-    #|   "category": "Core",
-    #|   "state": "never_ran",
-    #|   "ran": [],
-    #|   "could_run": [
-    #|    {
-    #|     "place": "north",
-    #|     "lacks": []
-    #|    }
-    #|   ],
-    #|   "nowhere": [],
-    #|   "last_passed": {
-    #|    "commits_ago": 1,
-    #|    "exact": true,
-    #|    "commit": "c1",
-    #|    "place": "north",
-    #|    "at": 1772355600000
-    #|   }
-    #|  }
-    #| ],
-    #| "next": "rollcall run --missing"
-    #|}
-  ))
+  inspect(
+    json.stringify(indent=1),
+    content=(
+      #|{
+      #| "project": "shop",
+      #| "commit": "c0",
+      #| "tree": "t0",
+      #| "counts": {
+      #|  "checks": 3,
+      #|  "passed": 0,
+      #|  "failed": 1,
+      #|  "not_checked": 1,
+      #|  "never_ran": 1
+      #| },
+      #| "checks": [
+      #|  {
+      #|   "check": "Video",
+      #|   "category": "Core",
+      #|   "state": "failed",
+      #|   "ran": [
+      #|    {
+      #|     "place": "north",
+      #|     "result": "failed",
+      #|     "reason": "exit 1",
+      #|     "at": 1772355600000,
+      #|     "seconds": 3,
+      #|     "cpu_seconds": 4,
+      #|     "busy": 0.5,
+      #|     "round": null,
+      #|     "ci_run": null
+      #|    }
+      #|   ],
+      #|   "could_run": [],
+      #|   "nowhere": [],
+      #|   "last_passed": null
+      #|  },
+      #|  {
+      #|   "check": "Arm",
+      #|   "category": "Core",
+      #|   "state": "not_checked",
+      #|   "ran": [
+      #|    {
+      #|     "place": "north",
+      #|     "result": "not_checked",
+      #|     "reason": "needs arm; half",
+      #|     "at": 1772355600000,
+      #|     "seconds": 1,
+      #|     "cpu_seconds": 1,
+      #|     "busy": 0.5,
+      #|     "round": "mac",
+      #|     "ci_run": "77"
+      #|    }
+      #|   ],
+      #|   "could_run": [],
+      #|   "nowhere": [
+      #|    "arm"
+      #|   ],
+      #|   "last_passed": null
+      #|  },
+      #|  {
+      #|   "check": "Pay",
+      #|   "category": "Core",
+      #|   "state": "never_ran",
+      #|   "ran": [],
+      #|   "could_run": [
+      #|    {
+      #|     "place": "north",
+      #|     "lacks": []
+      #|    }
+      #|   ],
+      #|   "nowhere": [],
+      #|   "last_passed": {
+      #|    "commits_ago": 1,
+      #|    "exact": true,
+      #|    "commit": "c1",
+      #|    "place": "north",
+      #|    "at": 1772355600000
+      #|   }
+      #|  }
+      #| ],
+      #| "next": "rollcall run --missing"
+      #|}
+    ),
+  )
 }
 
 ///|

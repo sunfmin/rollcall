@@ -73,38 +73,44 @@ test "the times in words and JSON" {
   runs.append(passes("Core", "south", [3]))
   let project = project([check("Core"), check("Slow")])
   let times = @view.times(project, runs)
-  inspect(times.words(), content=(
-    #|north, slowest first
-    #|  Slow  median 125.0 s, CPU 250.0 s, of 1 pass; newest first 125.0
-    #|  Core  median 5.0 s, CPU 10.0 s, of 13 passes; newest first 10.5 10.0 10.0 5.0 5.0
-    #|south, slowest first
-    #|  Core  median 1.5 s, CPU 3.0 s, of 1 pass; newest first 1.5
-    #|got slower
-    #|  Core  on north: CPU 20.0 s in its last 3 passes, 10.0 s in the 10 before
-  ))
+  inspect(
+    times.words(),
+    content=(
+      #|north, slowest first
+      #|  Slow  median 125.0 s, CPU 250.0 s, of 1 pass; newest first 125.0
+      #|  Core  median 5.0 s, CPU 10.0 s, of 13 passes; newest first 10.5 10.0 10.0 5.0 5.0
+      #|south, slowest first
+      #|  Core  median 1.5 s, CPU 3.0 s, of 1 pass; newest first 1.5
+      #|got slower
+      #|  Core  on north: CPU 20.0 s in its last 3 passes, 10.0 s in the 10 before
+    ),
+  )
   let south = @view.times(project, passes("Core", "south", [3]))
-  inspect(ToJson::to_json(south).stringify(indent=1), content=(
-    #|{
-    #| "checks": [
-    #|  {
-    #|   "check": "Core",
-    #|   "place": "south",
-    #|   "passes": 1,
-    #|   "median_seconds": 1.5,
-    #|   "median_cpu_seconds": 3,
-    #|   "last": [
-    #|    {
-    #|     "at": 1772355600000,
-    #|     "commit": "c0",
-    #|     "seconds": 1.5,
-    #|     "cpu_seconds": 3,
-    #|     "busy": 0.5
-    #|    }
-    #|   ],
-    #|   "slower": null
-    #|  }
-    #| ]
-    #|}
-  ))
+  inspect(
+    ToJson::to_json(south).stringify(indent=1),
+    content=(
+      #|{
+      #| "checks": [
+      #|  {
+      #|   "check": "Core",
+      #|   "place": "south",
+      #|   "passes": 1,
+      #|   "median_seconds": 1.5,
+      #|   "median_cpu_seconds": 3,
+      #|   "last": [
+      #|    {
+      #|     "at": 1772355600000,
+      #|     "commit": "c0",
+      #|     "seconds": 1.5,
+      #|     "cpu_seconds": 3,
+      #|     "busy": 0.5
+      #|    }
+      #|   ],
+      #|   "slower": null
+      #|  }
+      #| ]
+      #|}
+    ),
+  )
   assert_eq(@view.times(project, []).words(), "no check has passed yet")
 }
