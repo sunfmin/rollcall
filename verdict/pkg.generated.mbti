@@ -7,9 +7,13 @@ import {
 }
 
 // Values
+pub const REASON_CHARS : Int32 = 200
+
 pub fn ending(Array[@roll.Check], Array[@roll.Run], @roll.Round?) -> Ending
 
 pub fn missing(@roll.Check, Map[String, Bool]) -> Array[String]
+
+pub fn one_line(String) -> String
 
 pub fn outcome(@roll.Check, Map[String, Bool], Did) -> @roll.Outcome
 

@@ -9,13 +9,9 @@ import {
 }
 
 // Values
-pub const REASON_LIMIT : Int32 = 200
-
 pub fn clean(@roll.Run) -> @roll.Run
 
 pub fn read(String) -> Result[Document, Array[@wire.Fault]]
-
-pub fn reason_line(String) -> String
 
 pub fn run_json(@roll.Run) -> @json.Json
 

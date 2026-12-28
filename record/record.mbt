@@ -7,11 +7,6 @@ let kind : String = "rollcall.runs"
 let version : Int32 = 1
 
 ///|
-/// The most characters of a reason. One home: the writer cuts to it, the
-/// reader refuses past it.
-pub const REASON_LIMIT : Int32 = 200
-
-///|
 /// The runs of one project, as `export` writes and `import` reads them.
 #derive(Eq, Debug)
 pub(all) struct Document {
@@ -20,34 +15,13 @@ pub(all) struct Document {
 }
 
 ///|
-/// `text` as a reason: one line, no control character, cut at the limit.
-pub fn reason_line(text : String) -> String {
-  let words = StringBuilder()
-  for char in text {
-    words.write_char(if char < ' ' || char == '\u{7f}' { ' ' } else { char })
-  }
-  let line = words
-    .to_string()
-    .split(" ")
-    .filter(word => word != "")
-    .collect()
-    .join(" ")
-  let chars = line.to_array()
-  if chars.length() <= REASON_LIMIT {
-    line
-  } else {
-    String::from_array(chars[:REASON_LIMIT - 1]) + "…"
-  }
-}
-
-///|
 /// `run` with each reason one short line, as every store and document holds
 /// it.
 pub fn clean(run : @roll.Run) -> @roll.Run {
   let outcome : @roll.Outcome = match run.outcome {
     Passed => Passed
-    Failed(why) => Failed(reason_line(why))
-    NotChecked(why) => NotChecked(why.map(reason_line))
+    Failed(why) => Failed(@verdict.one_line(why))
+    NotChecked(why) => NotChecked(why.map(@verdict.one_line))
   }
   { ..run, outcome, }
 }
@@ -167,9 +141,9 @@ fn Reader::outcome(self : Reader) -> @roll.Outcome {
       return Passed
     }
   }
-  if reasons.iter().any(reason => reason_line(reason) != reason) {
+  if reasons.iter().any(reason => @verdict.one_line(reason) != reason) {
     self.fault(
-      "a reason of \{self.of} is not one line of at most \{REASON_LIMIT} characters",
+      "a reason of \{self.of} is not one line of at most \{@verdict.REASON_CHARS} characters",
     )
   }
   match (self.fields.get("result"), reasons) {
@@ -267,7 +241,7 @@ pub fn read(text : String) -> Result[Document, Array[@wire.Fault]] {
   let json = @json.parse(text) catch {
     error => {
       reader.fault(
-        "the document is not JSON: \{reason_line(error.to_string())}",
+        "the document is not JSON: \{@verdict.one_line(error.to_string())}",
       )
       return Err(faults)
     }

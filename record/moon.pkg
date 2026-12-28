@@ -3,6 +3,7 @@
 import {
   "rollcall/help",
   "rollcall/roll",
+  "rollcall/verdict",
   "rollcall/wire",
   "moonbitlang/core/json",
 }

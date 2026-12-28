@@ -97,11 +97,8 @@ test "another kind, another version and no JSON are each refused as such" {
 
 ///|
 test "a reason is one line of at most 200 characters, cut when written and refused when read" {
-  assert_eq(@record.reason_line("a\u{1b}[31m red\n\tline "), "a [31m red line")
   let long = String::make(250, '長')
-  let cut = @record.reason_line(long)
-  assert_eq(cut, String::make(199, '長') + "…")
-  assert_eq(@record.reason_line(cut), cut)
+  let cut = String::make(199, '長') + "…"
   let kept = @record.clean({ ..ran, outcome: NotChecked([long, "two\nlines"]), })
   assert_eq(kept.outcome, NotChecked([cut, "two lines"]))
   let bad = { ..ran, outcome: @roll.Outcome::Failed("two\nlines"), }

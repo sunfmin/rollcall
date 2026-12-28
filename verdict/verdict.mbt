@@ -19,7 +19,7 @@ const MARK = "NOT CHECKED:"
 
 ///|
 /// The longest reason a record holds, in characters.
-const REASON_CHARS : Int32 = 200
+pub const REASON_CHARS : Int32 = 200
 
 ///|
 /// The needs of `check` that are not there, in its order. `asked` holds each
@@ -114,13 +114,14 @@ fn why(
 }
 
 ///|
-/// `text` as a record holds it: one line, cut at `REASON_CHARS`.
-fn one_line(text : String) -> String {
-  let chars = text
-    .trim()
-    .to_owned()
-    .to_array()
-    .map(char => if char < ' ' || char == '\u{7f}' { ' ' } else { char })
+/// `text` as a record holds a reason: one line, cut at `REASON_CHARS`.
+/// Done twice, it changes nothing more.
+pub fn one_line(text : String) -> String {
+  let line = StringBuilder()
+  for char in text {
+    line.write_char(if char < ' ' || char == '\u{7f}' { ' ' } else { char })
+  }
+  let chars = line.to_string().trim().to_owned().to_array()
   if chars.length() > REASON_CHARS {
     String::from_array(chars[:REASON_CHARS - 1]) + "…"
   } else {
