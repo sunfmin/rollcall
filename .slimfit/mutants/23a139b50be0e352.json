@@ -1,0 +1,37 @@
+{
+  "tree": "e6ae2fb4722610eab83f0f778d302712b2fc65b9+d1fba762150c532c",
+  "picker": "agent-picker-1",
+  "author": "claude-opus-director",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "driver/git.mbt:177:6: replace !written with false in commits [m-26c611fc5fd3d188]",
+        "why": "Every caller would then read up to 50 commits whole; no test asked commits for git own trees in a repository that declares written files.",
+        "outcome": "killed",
+        "first_outcome": "survived"
+      },
+      {
+        "name": "driver/git.mbt:141:8: replace !written.is_empty() with true in indexed [m-d08490975c5c42ff]",
+        "why": "With nothing declared, update-index gets an empty list and changes nothing: the guard may only save a process, and no test tells it from none.",
+        "outcome": null,
+        "first_outcome": "survived",
+        "gone": true
+      },
+      {
+        "name": "driver/git.mbt:84:8: replace @fs.exists(own) with false in tested [m-06413a385eaf6486]",
+        "why": "Without the copied index git add starts from nothing and skips a file that is tracked yet ignored; no test holds such a file, so the wrong tree would go unseen.",
+        "outcome": null,
+        "first_outcome": "survived",
+        "gone": true
+      },
+      {
+        "name": "driver/git.mbt:84:8: replace @fs.exists(own) with true in tested [m-2607d9ffa3542231]",
+        "why": "Before the first commit cp then fails, but its exit code is ignored and git add makes the index anyway, so the guard may decide nothing a test sees.",
+        "outcome": null,
+        "first_outcome": "survived",
+        "gone": true
+      }
+    ]
+  },
+  "added_lines": 188
+}

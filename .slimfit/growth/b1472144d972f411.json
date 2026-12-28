@@ -1,0 +1,10 @@
+{
+  "tree": "e6ae2fb4722610eab83f0f778d302712b2fc65b9+d1fba762150c532c",
+  "lines": 144,
+  "serves": "a real trial of 50 checks, where one check that rewrites a tracked file voided every pass, and where login did not say that apps can start",
+  "considered": "commands/run.mbt, view/words.mbt, claims' globs and manifest's reasons reader, all reused; git's own pathspec exclusion, which cannot leave a file out of a commit's tree",
+  "reviewer": "agent-reviewer-1",
+  "author": "claude-opus-director",
+  "cut": "driver/git.mbt: the fill callback, the search for rollcall.toml's blob, a second pass over the written files, two loops in differ",
+  "answer": "all four made, and the copy flag and an empty-list guard deleted too"
+}
