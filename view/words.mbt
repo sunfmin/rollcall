@@ -119,13 +119,24 @@ fn Entry::said(self : Entry) -> Array[String] {
   if !self.nowhere.is_empty() {
     said.push("no machine seen has \{self.nowhere.join(", ")}")
   }
+  if !self.never_asked.is_empty() {
+    said.push(
+      "not known yet where: nobody asked for \{self.never_asked.join(", ")}",
+    )
+  }
   if !self.could_run.is_empty() {
     let places = self.could_run.map(place => {
-      if place.lacks.is_empty() {
-        place.name
+      let lacks = if place.lacks.is_empty() {
+        ""
       } else {
-        "\{place.name} once it has \{place.lacks.join(" and ")}"
+        " once it has \{place.lacks.join(" and ")}"
       }
+      let unknown = if place.never_asked.is_empty() {
+        ""
+      } else {
+        " if it has \{place.never_asked.join(" and ")} (never asked)"
+      }
+      "\{place.name}\{lacks}\{unknown}"
     })
     said.push("could run on: \{places.join(", ")}")
   }

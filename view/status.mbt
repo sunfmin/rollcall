@@ -25,8 +25,11 @@ pub(all) struct Entry {
   /// For a check not checked or never ran: the places that have all it needs,
   /// or, when none does, those that lack a part of it.
   could_run : Array[Place]
-  /// Its needs no place was seen to have. With any, `could_run` is empty.
+  /// Its needs some place answered no to and none has.
   nowhere : Array[String]
+  /// Its needs no place was ever asked for. With any here or in `nowhere`,
+  /// `could_run` is empty.
+  never_asked : Array[String]
   /// For a check not passed: its nearest pass of other files.
   last_passed : LastPassed?
 }
@@ -35,7 +38,10 @@ pub(all) struct Entry {
 #derive(Eq, Debug)
 pub(all) struct Place {
   name : String
+  /// The needs it answered no to.
   lacks : Array[String]
+  /// The needs it was never asked for.
+  never_asked : Array[String]
 }
 
 ///|
@@ -73,15 +79,15 @@ pub fn status(
     let state = @rules.settle(
       FixedArray::from_array(ran.map(run => kind_of(run.outcome))),
     )
-    let (could_run, nowhere) = match state {
+    let (could_run, nowhere, never_asked) = match state {
       None | Some(Skip) => could_run(check, ran, places)
-      Some(Pass | Fail) => ([], [])
+      Some(Pass | Fail) => ([], [], [])
     }
     let last_passed = match state {
       Some(Pass) => None
       _ => last_passed(runs, tree, history)
     }
-    { check, state, ran, could_run, nowhere, last_passed, }
+    { check, state, ran, could_run, nowhere, never_asked, last_passed, }
   })
   let counts = @rules.tally(
     FixedArray::from_array(checks.map(entry => entry.state)),
@@ -132,36 +138,44 @@ fn places(runs : Array[@roll.Run]) -> Array[(String, Map[String, Bool])] {
 }
 
 ///|
-/// Where `check` could run, and its needs no place has. A place where it was
+/// Where `check` could run, its needs no place has though one was asked, and
+/// those no place was asked for. A place where it was
 /// not checked for these files (`ran`) is one only when a need it missed then
 /// is there now.
 fn could_run(
   check : @roll.Check,
   ran : Array[@roll.Run],
   places : Array[(String, Map[String, Bool])],
-) -> (Array[Place], Array[String]) {
+) -> (Array[Place], Array[String], Array[String]) {
+  let never_asked = check.needs.filter(need => {
+    !places.any(place => place.1.contains(need))
+  })
   let nowhere = check.needs.filter(need => {
+    !never_asked.contains(need) &&
     !places.any(place => place.1.get(need) == Some(true))
   })
-  guard nowhere.is_empty() else { return ([], nowhere) }
+  guard nowhere.is_empty() && never_asked.is_empty() else {
+    return ([], nowhere, never_asked)
+  }
   let ready = []
   let short = []
   for place in places {
     let (name, has) = place
-    let lacks = check.needs.filter(need => has.get(need) != Some(true))
+    let lacks = check.needs.filter(need => has.get(need) == Some(false))
+    let never_asked = check.needs.filter(need => !has.contains(need))
     let missed = match ran.search_by(run => run.place == name) {
       Some(i) => ran[i].needs.values().any(there => !there)
       None => true
     }
-    if lacks.is_empty() {
+    if lacks.is_empty() && never_asked.is_empty() {
       if missed {
-        ready.push({ name, lacks, })
+        ready.push({ name, lacks, never_asked, })
       }
     } else {
-      short.push({ name, lacks, })
+      short.push({ name, lacks, never_asked, })
     }
   }
-  (if ready.is_empty() { short } else { ready }, [])
+  (if ready.is_empty() { short } else { ready }, [], [])
 }
 
 ///|

@@ -25,6 +25,7 @@ pub(all) struct Entry {
   ran : Array[@roll.Run]
   could_run : Array[Place]
   nowhere : Array[String]
+  never_asked : Array[String]
   last_passed : LastPassed?
 }
 
@@ -40,6 +41,7 @@ pub(all) struct LastPassed {
 pub(all) struct Place {
   name : String
   lacks : Array[String]
+  never_asked : Array[String]
 }
 
 #derive(Eq, @debug.Debug)

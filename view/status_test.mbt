@@ -175,8 +175,54 @@ test "a check could run where the latest records had its needs" {
         "screen": false,
       }),
     ]).checks[0]
-  assert_eq(could(entry), [("north", ["login"]), ("south", ["screen"])])
+  assert_eq(could(entry), [("north", []), ("south", ["screen"])])
+  assert_eq(entry.could_run[0].never_asked, ["login"])
   assert_eq(entry.nowhere, [])
+}
+
+///|
+test "a need nobody was asked for is unknown, never missing" {
+  let jq = check("Window", needs=["program:jq", "screen"])
+  let of = (runs : Array[@roll.Run]) => status([jq], runs)
+  let asked = (place : String, needs : Map[String, Bool]) => {
+    ran("Other", Passed, place~, needs~)
+  }
+  let says = (status : @view.Status, line : String) => {
+    status.words().split("\n").any(own => own.trim() == "Window  \{line}")
+  }
+  let unknown = "not known yet where: nobody asked for"
+  // No run at all, then a place asked for one need of the two.
+  assert_true(says(of([]), "\{unknown} program:jq, screen"))
+  let one = of([asked("north", { "screen": true })])
+  assert_true(says(one, "\{unknown} program:jq"))
+  assert_eq(one.checks[0].nowhere, [])
+  assert_eq(one.checks[0].never_asked, ["program:jq"])
+  // One place said no, the other was never asked: neither could run it.
+  let no = of([
+    asked("north", { "program:jq": false, "screen": true }),
+    asked("south", { "screen": true }),
+  ])
+  assert_true(says(no, "no machine seen has program:jq"))
+  assert_eq(no.checks[0].nowhere, ["program:jq"])
+  assert_eq(no.checks[0].never_asked, [])
+  // Both kinds are named.
+  let both = of([asked("north", { "screen": false })])
+  assert_true(says(both, "no machine seen has screen"))
+  assert_true(both.words().contains("\{unknown} program:jq"))
+  for status in [one, no, both] {
+    assert_eq(status.checks[0].could_run, [])
+    assert_false(status.words().contains("could run on"))
+  }
+  // Somebody has each: a place is said to lack only what it answered no to.
+  let split = of([
+    asked("north", { "program:jq": true }),
+    asked("south", { "program:jq": false, "screen": true }),
+  ])
+  assert_true(
+    says(
+      split, "could run on: north if it has screen (never asked), south once it has program:jq",
+    ),
+  )
 }
 
 ///|
@@ -253,7 +299,7 @@ test "the status in words" {
       #|  Arm  south (CI mac): needs arm
       #|       could run on: north
       #|never ran for these files
-      #|  Pay      no machine seen has phone
+      #|  Pay      not known yet where: nobody asked for phone
       #|  Windows  could run on: north, south
       #|           last passed 2 commits ago, on north, 2026-03-01 09:00Z
       #|passed, with its seconds
@@ -338,6 +384,7 @@ test "the status in JSON" {
       #|   ],
       #|   "could_run": [],
       #|   "nowhere": [],
+      #|   "never_asked": [],
       #|   "last_passed": null
       #|  },
       #|  {
@@ -361,6 +408,7 @@ test "the status in JSON" {
       #|   "nowhere": [
       #|    "arm"
       #|   ],
+      #|   "never_asked": [],
       #|   "last_passed": null
       #|  },
       #|  {
@@ -371,10 +419,12 @@ test "the status in JSON" {
       #|   "could_run": [
       #|    {
       #|     "place": "north",
-      #|     "lacks": []
+      #|     "lacks": [],
+      #|     "never_asked": []
       #|    }
       #|   ],
       #|   "nowhere": [],
+      #|   "never_asked": [],
       #|   "last_passed": {
       #|    "commits_ago": 1,
       #|    "exact": true,

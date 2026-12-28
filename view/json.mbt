@@ -38,9 +38,11 @@ fn Entry::json(self : Entry) -> Json {
       self.could_run.map(place => {
         "place": Json::string(place.name),
         "lacks": strings(place.lacks),
+        "never_asked": strings(place.never_asked),
       }),
     ),
     "nowhere": strings(self.nowhere),
+    "never_asked": strings(self.never_asked),
     "last_passed": nullable(self.last_passed, last => {
       "commits_ago": number(last.commits_ago),
       "exact": Json::boolean(last.exact),
