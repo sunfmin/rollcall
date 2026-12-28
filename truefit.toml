@@ -70,13 +70,19 @@ check = ["test every run is kept, one row for each start, and keeping it again c
 
 [[promise]]
 name = "older-pass-never-counts"
-source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:8"
+source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:9"
 says = "An older pass is shown as older and never counted."
 check = ["test an older pass is shown as older and never counted", "test only runs of the same files count"]
 
 [[promise]]
+name = "written-files-take-no-pass"
+source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:8"
+says = "They are left out of the hash on both sides, by the `rollcall.toml` those same files hold."
+check = ["test a file declared as written takes no pass away, and one not declared is named with its fix", "test written files are no part of the files tested nor of a commit's, by the declaration each holds"]
+
+[[promise]]
 name = "times-of-one-place"
-source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:12"
+source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:13"
 says = "Times of two places are never compared, and only passes count for times."
 check = ["test times of two places are never compared, and only passes count for times"]
 

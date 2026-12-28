@@ -35,6 +35,9 @@ async fn ask(
   let probe = match word {
     "login" => return window(LOGIN)
     "screen" => return window(SCREEN)
+    // Launch Services starts apps for an Aqua session alone. A terminal
+    // multiplexer may have a window session and still be `Background`.
+    "app-launch" => "[ \"$(launchctl managername)\" = Aqua ]"
     // On Intel it runs there as it is, and nothing is lacking.
     "rosetta" => "/usr/bin/arch -x86_64 /usr/bin/true"
     // Without the first, macOS offers a person to install the tools.
@@ -58,8 +61,9 @@ async fn ask(
 }
 
 ///|
-/// Asks the window server. `launchctl managername` says `Background` in a
-/// terminal multiplexer that does have a window session.
+/// Asks the window server, which alone knows of a window session: `launchctl
+/// managername`, right for `app-launch`, says `Background` to some that have
+/// one.
 async fn window(bit : Int32) -> Answer {
   window_ask()
   let until = @async.now() + PROBE_LIMIT.to_int64() * 1000

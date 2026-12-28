@@ -345,7 +345,8 @@ let file : String =
   #|- A check requires `category`, `protects`, `run`, `evidence`, `needs` and `rounds`. `rounds = []` requires `by-hand = "why"`. In a project with a CI round, a check in local rounds alone requires `no-ci = "why"`; one by hand has none. Nothing is defaulted silently, and a wrong file is refused with every fault at once.
   #|- `[written]` takes a file out of what a pass is held to: its changes, committed or not, take no pass away. So name only a file no check reads. In a glob `*` and `?` stay within a directory and `**` does not.
   #|- The order of the checks in the file is the order they start in.
-  #|- Needs built in: `login` (a person's session with windows), `screen` (a physical display), `rosetta`, `xcode`, `program:<name>` (on `PATH`), `library:<name>` (known to `pkg-config`). Every other word is the project's `[need.<word>]`.
+  #|- Needs built in: `login` (a person's session with windows), `app-launch` (a login session that can start apps, such as Terminal's own window), `screen` (a physical display), `rosetta`, `xcode`, `program:<name>` (on `PATH`), `library:<name>` (known to `pkg-config`). Every other word is the project's `[need.<word>]`.
+  #|- `login` says that windows can be shown, `app-launch` that an app can be started, as `xcodebuild test` does to host a suite in one: a terminal multiplexer often has the first and lacks the second.
   #|- A need is asked on every run, in the process that will run the check. A probe has 10 s, and one that does not answer means not here.
 
 ///|

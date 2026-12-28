@@ -116,6 +116,8 @@ fn built_in(word : String) -> String? {
 
   match word {
     "login" => Some("a window session of someone logged in")
+    "app-launch" =>
+      Some("a login session that can start apps, such as Terminal's own window")
     "screen" => Some("a physical screen")
     "rosetta" => Some("Rosetta, which runs x86_64 programs")
     "xcode" => Some("Xcode")
@@ -138,7 +140,7 @@ fn asks(needs : Array[@roll.Need], word : String) -> Bool {
 }
 
 ///|
-let need_fix = "declare it with `[need.<word>]`, or use a built-in: login, screen, rosetta, xcode, program:<name>, library:<pkg-config name>"
+let need_fix = "declare it with `[need.<word>]`, or use a built-in: login, app-launch, screen, rosetta, xcode, program:<name>, library:<pkg-config name>"
 
 ///|
 fn read_need(need : Section) -> @roll.Need {

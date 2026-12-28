@@ -82,3 +82,23 @@ async test "the built-in needs agree with the system's own tools" {
     assert_eq(ran.needs["xcode"], xcode == "yes")
   })
 }
+
+///|
+async test "app-launch is there where launchctl names an Aqua session" {
+  @scratch.with_dir("app-launch", dir => {
+    let script = "launchctl managername 2>/dev/null || echo none"
+    let said = @process.run("/bin/sh", ["-c", script], stdout=Collect)
+      .stdout_text()
+      .trim()
+      .to_owned()
+    assert_eq(there(dir, "app-launch"), said == "Aqua")
+    @fs.write_text(
+      "\{dir}/launchctl",
+      "#!/bin/sh\n[ $1 = managername ] && echo Aqua\n",
+      permission=0o755,
+    )
+    let env = { "PATH": "\{dir}:/usr/bin:/bin" }
+    let ran = ran(dir, check("true", needs=["app-launch"]), env~)
+    assert_eq(ran.needs, { "app-launch": true })
+  })
+}

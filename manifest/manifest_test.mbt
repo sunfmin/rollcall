@@ -300,7 +300,8 @@ test "a built-in need is not declared again, and an unknown one is refused" {
   ])
   for
     word in [
-      "login", "screen", "rosetta", "xcode", "program:x86_64-gcc", "library:sdl2",
+      "login", "app-launch", "screen", "rosetta", "xcode", "program:x86_64-gcc",
+      "library:sdl2",
     ] {
     assert_eq(spoiled("needs = []", "needs = [\"\{word}\"]"), [])
   }
