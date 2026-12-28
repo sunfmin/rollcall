@@ -11,10 +11,6 @@ import {
 // Values
 pub const REASON_LIMIT : Int32 = 200
 
-pub let ci_fields : String
-
-pub fn ci_runs(String) -> Array[CiRun]?
-
 pub fn clean(@roll.Run) -> @roll.Run
 
 pub fn read(String) -> Result[Document, Array[@wire.Fault]]
@@ -30,14 +26,6 @@ pub fn write(Document) -> @json.Json
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
-pub(all) struct CiRun {
-  id : String
-  workflow : String
-  state : String
-  ended : Bool
-}
-
 #derive(Eq, @debug.Debug)
 pub(all) struct Document {
   project : String

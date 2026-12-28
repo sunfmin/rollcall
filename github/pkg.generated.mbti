@@ -1,0 +1,30 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/github"
+
+import {
+  "moonbitlang/core/debug",
+  "rollcall/core",
+  "rollcall/roll",
+}
+
+// Values
+pub let ci_fields : String
+
+pub fn ci_runs(String) -> Array[CiRun]?
+
+pub fn unrun(Array[@roll.Round], Array[String]) -> Array[@core.Finding]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CiRun {
+  id : String
+  workflow : String
+  state : String
+  ended : Bool
+}
+
+// Type aliases
+
+// Traits

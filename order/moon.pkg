@@ -1,0 +1,6 @@
+// Which check of a run starts next, pure. `moon prove` proves the rule.
+import {
+  "rollcall/roll",
+}
+
+proof_enabled = true

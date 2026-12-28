@@ -110,22 +110,3 @@ test "a reason is one line of at most 200 characters, cut when written and refus
     [(BadInput, "a reason of run 1 is not one line of at most 200 characters")],
   )
 }
-
-///|
-test "GitHub's list says of each run whether it ended, and how" {
-  assert_eq(
-    @record.ci_runs(
-      (
-        #|[{"databaseId": 52000000001, "status": "completed", "conclusion": "success", "workflowName": "CI"},
-        #| {"databaseId": 2, "status": "completed", "conclusion": "cancelled", "workflowName": "CI"},
-        #| {"databaseId": 3, "status": "queued", "conclusion": "", "workflowName": "Docs"}]
-      ),
-    ),
-    Some([
-      { id: "52000000001", workflow: "CI", state: "success", ended: true, },
-      { id: "2", workflow: "CI", state: "cancelled", ended: true, },
-      { id: "3", workflow: "Docs", state: "queued", ended: false, },
-    ]),
-  )
-  assert_eq(@record.ci_runs("{}"), None)
-}
