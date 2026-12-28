@@ -280,3 +280,16 @@ test "a glob's star stays in its directory, two cross them" {
     assert_false(matches(pair.0, pair.1), msg="\{pair.0} \{pair.1}")
   }
 }
+
+///|
+test "a Swift helper named like a test that takes arguments is no test" {
+  let helper = "public static func testDefaults(_ name: String) -> Defaults {"
+  assert_eq(
+    @claims.File::new("Sources/Names.swift", helper).holds,
+    @claims.Holds::Nothing,
+  )
+  assert_eq(
+    @claims.File::new("Tests/A.swift", "  func testOpens() async throws {").holds,
+    @claims.Holds::Tests,
+  )
+}

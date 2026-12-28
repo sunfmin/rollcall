@@ -128,7 +128,7 @@ fn past(text : StringView, part : (Char) -> Bool) -> StringView {
 }
 
 ///|
-/// `@Test`, or `func test...(`.
+/// `@Test`, or `func test...()`, which takes nothing: with arguments it is a helper.
 fn swift_test(line : StringView) -> Bool {
   if line.trim().has_prefix("//") {
     return false
@@ -137,7 +137,7 @@ fn swift_test(line : StringView) -> Bool {
   let marked = line.split("@Test").drop(1)
   let named = line.split("func test").drop(1)
   marked.any(rest => !(rest is [ch, ..] && in_name(ch))) ||
-  named.any(rest => past(rest, in_name).has_prefix("("))
+  named.any(rest => past(rest, in_name).has_prefix("()"))
 }
 
 ///|
