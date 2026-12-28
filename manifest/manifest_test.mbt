@@ -13,13 +13,17 @@ let kitchen =
   #|probe = 'test -n "$OVEN"'
   #|says = "an oven, named in OVEN"
   #|
+  #|[need.scale]
+  #|probe = "test -e /dev/scale"
+  #|says = "a scale"
+  #|
   #|[round.fast]
   #|jobs = 8
   #|must = ["program:jq"]
   #|
   #|[round.cloud]
   #|ci = "build"
-  #|lacks = { oven = "the runner has none", "Bake all" = "too slow there" }
+  #|lacks = { scale = "the runner has none", Knead = "too slow there" }
   #|env = { MODE = "ci" }
   #|
   #|[check.Knead]
@@ -30,7 +34,7 @@ let kitchen =
   #|  "PASS stretch", # one line
   #|  'PASS \fold',
   #|]
-  #|needs = []
+  #|needs = ["scale"]
   #|rounds = ["fast", "cloud"]
   #|covers = ["tests/dough_*"]
   #|
@@ -54,7 +58,6 @@ let kitchen =
   #|needs = []
   #|rounds = []
   #|by-hand = "a person tastes"
-  #|no-ci = "a person tastes"
   #|
   #|[left-out]
   #|test-smell = "by hand: it takes a nose"
@@ -97,7 +100,7 @@ test "a whole file is read into the project" {
       jobs: 1,
       ci: Some("build"),
       must: [],
-      lacks: { "oven": "the runner has none", "Bake all": "too slow there" },
+      lacks: { "scale": "the runner has none", "Knead": "too slow there" },
       env: { "MODE": "ci" },
     },
   ])
@@ -108,7 +111,7 @@ test "a whole file is read into the project" {
       protects: "the dough's \"feel\"",
       run: "sh knead.sh",
       evidence: Lines(["PASS stretch", "PASS \\fold"]),
-      needs: [],
+      needs: ["scale"],
       rounds: ["fast", "cloud"],
       by_hand: None,
       no_ci: None,
@@ -141,7 +144,7 @@ test "a whole file is read into the project" {
       needs: [],
       rounds: [],
       by_hand: Some("a person tastes"),
-      no_ci: Some("a person tastes"),
+      no_ci: None,
       limit: 600,
       alone: false,
       after: [],
@@ -155,6 +158,7 @@ test "the needs are the project's own, then each built-in it names, once" {
   guard @manifest.parse(kitchen) is Ok(project) else { fail("refused") }
   assert_eq(project.needs.map(need => (need.word, need.probe)), [
     ("oven", "test -n \"$OVEN\""),
+    ("scale", "test -e /dev/scale"),
     ("program:jq", ""),
     ("login", ""),
   ])
@@ -256,7 +260,7 @@ test "a value of another kind is refused" {
     "`need.nose` has an unknown key `category`", "`need.nose` has an unknown key `protects`",
     "`need.nose` has an unknown key `run`", "`need.nose` has an unknown key `evidence`",
     "`need.nose` has an unknown key `needs`", "`need.nose` has an unknown key `rounds`",
-    "`need.nose` has an unknown key `by-hand`", "`need.nose` has an unknown key `no-ci`",
+    "`need.nose` has an unknown key `by-hand`",
   ])
 }
 
@@ -290,7 +294,7 @@ test "a built-in need is not declared again, and an unknown one is refused" {
   assert_eq(spoiled("must = [\"program:jq\"]", "must = [\"program:\"]"), [
     "`round.fast` must have \"program:\", which nobody declares",
   ])
-  assert_eq(spoiled("oven = \"the", "stove = \"the"), [
+  assert_eq(spoiled("scale = \"the", "stove = \"the"), [
     "`round.cloud` lacks \"stove\", which is no need and no check",
   ])
   for
@@ -302,7 +306,7 @@ test "a built-in need is not declared again, and an unknown one is refused" {
 }
 
 ///|
-test "a check in no round says why, and so does one in no CI round" {
+test "a check in no round says why and so does one in local rounds alone" {
   assert_eq(spoiled("by-hand = \"a person tastes\"", ""), [
     "`check.Taste` is in no round and has no `by-hand`",
   ])
@@ -322,8 +326,11 @@ test "a reason for what is not so is refused" {
     spoiled("rounds = [\"fast\"]", "rounds = [\"fast\"]\nby-hand = \"x\""),
     ["`check.Bake all` has a `by-hand` and is in a round"],
   )
-  assert_eq(spoiled("rounds = [\"fast\"]", "rounds = [\"cloud\"]"), [
+  assert_eq(spoiled("rounds = [\"fast\"]", "rounds = [\"fast\", \"cloud\"]"), [
     "`check.Bake all` has a `no-ci` and is in a CI round",
+  ])
+  assert_eq(spoiled("by-hand =", "no-ci = \"x\"\nby-hand ="), [
+    "`check.Taste` has a `no-ci` beside its `by-hand`",
   ])
 }
 
@@ -340,4 +347,35 @@ test "checks that wait for each other are refused, each circle once" {
     spoiled("by-hand =", "after = [\"Knead\", \"Bake all\"]\nby-hand ="),
     [],
   )
+}
+
+///|
+test "a need that a round must have is needed by a check of that round" {
+  assert_eq(
+    spoiled("must = [\"program:jq\"]", "must = [\"program:jq\", \"xcode\"]"),
+    ["`round.fast` must have \"xcode\", which no check of it needs"],
+  )
+  // A check of another round needs it.
+  assert_eq(spoiled("ci = \"build\"", "ci = \"build\"\nmust = [\"oven\"]"), [
+    "`round.cloud` must have \"oven\", which no check of it needs",
+  ])
+}
+
+///|
+test "what a round lacks is a check of that round or a need of one" {
+  for word in ["oven", "xcode", "Taste"] {
+    assert_eq(spoiled("scale = \"the", "\{word} = \"the"), [
+      "`round.cloud` lacks \"\{word}\", which is no check of it and no need of one",
+    ])
+  }
+}
+
+///|
+test "a check whose needs or rounds are refused brings no fault on its round" {
+  assert_eq(spoiled("needs = [\"scale\"]", "needs = 3"), [
+    "`needs` of `check.Knead` is not a list of texts",
+  ])
+  assert_eq(spoiled("rounds = [\"fast\", \"cloud\"]", "rounds = 3"), [
+    "`rounds` of `check.Knead` is not a list of texts",
+  ])
 }

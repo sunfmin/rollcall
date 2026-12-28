@@ -46,6 +46,11 @@ fn Section::line_of(self : Section, key : String) -> Int32 {
 }
 
 ///|
+fn Section::holds_list(self : Section, key : String) -> Bool {
+  self.table.entries.get(key) is Some({ value: List(_), .. })
+}
+
+///|
 /// What `key` holds. A key that is `owed`, the fix saying how to give it, is
 /// refused when missing. None too for a value refused already.
 fn Section::get(self : Section, key : String, owed? : String) -> Value? {

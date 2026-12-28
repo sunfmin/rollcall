@@ -46,6 +46,13 @@ pub fn parse(text : String) -> Result[@roll.Project, Array[Fault]] {
     checks: names,
   }
   let checks = check_tables.map(check => read_check(check, declared))
+  if check_tables.all(check => {
+      check.holds_list("needs") && check.holds_list("rounds")
+    }) {
+    for at, round in rounds {
+      refuse_idle(round_tables[at], round, checks, needs)
+    }
+  }
   refuse_circles(checks, check_tables)
   if !faults.is_empty() {
     faults.mut_view().stable_sort_by((a, b) => a.line.compare(b.line))
@@ -178,6 +185,47 @@ fn read_round(
 }
 
 ///|
+/// Refuses a need under `must` that no check of the round needs, which nothing
+/// would enforce, and a key of `lacks` that excuses nothing there. A word that
+/// nobody declares is refused already.
+fn refuse_idle(
+  table : Section,
+  round : @roll.Round,
+  checks : Array[@roll.Check],
+  needs : Array[@roll.Need],
+) -> Unit {
+  let own = checks.filter(check => check.rounds.contains(round.name))
+  fn needed(word : String) -> Bool {
+    own.any(check => check.needs.contains(word))
+  }
+
+  fn need(word : String) -> Bool {
+    needs.any(need => need.word == word) || built_in(word) is Some(_)
+  }
+
+  for word in round.must {
+    if need(word) && !needed(word) {
+      table.refuse(
+        table.line_of("must"),
+        "\{table.shown()} must have \"\{word}\", which no check of it needs",
+        "remove it, or name it under `needs` of a check of this round",
+      )
+    }
+  }
+  for word in round.lacks.keys() {
+    if (need(word) || checks.any(check => check.name == word)) &&
+      !needed(word) &&
+      !own.any(check => check.name == word) {
+      table.refuse(
+        table.line_of("lacks"),
+        "\{table.shown()} lacks \"\{word}\", which is no check of it and no need of one",
+        "remove it, or name a check of this round or a need of one",
+      )
+    }
+  }
+}
+
+///|
 fn read_check(check : Section, declared : Declared) -> @roll.Check {
   let category = check.text(
     "category",
@@ -299,8 +347,9 @@ fn read_evidence(check : Section) -> @roll.Evidence {
 }
 
 ///|
-/// A check in no round owes `by-hand`, and one in no CI round, where the
-/// project has one, `no-ci`. Neither may give the reason for what is not so.
+/// A check in no round owes `by-hand`, and one in local rounds alone, where the
+/// project has a CI round, `no-ci`. Neither may give the reason for what is not
+/// so, and `by-hand` speaks for CI too.
 fn refuse_placing(
   check : Section,
   placed : Array[(String, Int32)],
@@ -327,7 +376,11 @@ fn refuse_placing(
       "put it in a round, or add `by-hand = \"<why no round starts it>\"`",
     )
   }
-  if !ci.is_empty() && !in_ci && !unknown && !check.has("no-ci") {
+  if !placed.is_empty() &&
+    !ci.is_empty() &&
+    !in_ci &&
+    !unknown &&
+    !check.has("no-ci") {
     check.refuse(
       line,
       "\{check.shown()} is in no CI round and has no `no-ci`",
@@ -339,6 +392,13 @@ fn refuse_placing(
       check.line_of("by-hand"),
       "\{check.shown()} has a `by-hand` and is in a round",
       "remove the one that is not so",
+    )
+  }
+  if placed.is_empty() && check.has("by-hand") && check.has("no-ci") {
+    check.refuse(
+      check.line_of("no-ci"),
+      "\{check.shown()} has a `no-ci` beside its `by-hand`",
+      "remove `no-ci`: `by-hand` says why no round starts it, CI's included",
     )
   }
   if in_ci && check.has("no-ci") {
