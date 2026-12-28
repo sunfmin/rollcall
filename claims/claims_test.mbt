@@ -48,10 +48,10 @@ fn holds(path : String, text : String) -> @claims.Holds {
 }
 
 ///|
-test "a file is a test by its name" {
+test "a script or a Go test is known by its name" {
   for
     path in [
-      "test_glow.py", "tests/glow_test.py", "tests/test-glow", "a/test_glow.sh",
+      "test_glow.py", "test_v1.2.py", "tests/glow_test.py", "a/test_glow.sh", "test-glow.js",
       "glow_test.rb", "net/dial_test.go",
     ] {
     assert_eq(holds(path, ""), Tests)
@@ -61,8 +61,21 @@ test "a file is a test by its name" {
     path in [
       "tests/glow.py", "latest.sh", "test/glow.sh", "contest_a", "testing.py",
     ] {
-    assert_eq(holds(path, ""), Nothing)
+    assert_eq(holds(path, "#!/bin/sh"), Nothing)
     assert_false(@claims.reads(path))
+  }
+}
+
+///|
+test "a file of another name for a test is one when an interpreter runs it" {
+  for
+    path in [
+      "tests/test-glow", "glow_test", "test_glow.command", "test_card.png",
+    ] {
+    assert_true(@claims.reads(path))
+    assert_eq(holds(path, "#!/usr/bin/env python3\n"), Tests)
+    assert_eq(holds(path, "PNG\n#!/bin/sh\n"), Nothing)
+    assert_eq(holds(path, ""), Nothing)
   }
 }
 

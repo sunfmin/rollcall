@@ -25,8 +25,10 @@ priv enum Kind {
   MoonBit
   Make
   Go
-  /// A script or a Python file, a test by its name alone.
-  Named
+  /// A script by its extension, a test by its name.
+  Script
+  /// Named as a test, and a script only when its text says so.
+  Unsure
   Other
 }
 
@@ -47,24 +49,34 @@ fn kind(path : String) -> Kind {
     [.., .. ".mbt"] | [.., .. ".mbt.md"] => MoonBit
     "Makefile" | "makefile" | "GNUmakefile" | [.., .. ".mk"] => Make
     [.., .. "_test.go"] => Go
-    [.. "test_", ..] | [.. "test-", ..] => Named
-    name =>
-      if name
-        .split_once(".")
-        .map_or(name[:], pair => pair.0)
-        .has_suffix("_test") {
-        Named
-      } else {
+    name => {
+      let (stem, extension) = name.rev_split_once(".").unwrap_or((name, ""))
+      if !name.has_prefix("test_") &&
+        !name.has_prefix("test-") &&
+        !stem.has_suffix("_test") {
         Other
+      } else if scripts.contains(extension) {
+        Script
+      } else {
+        Unsure
       }
+    }
   }
 }
+
+///|
+/// The extensions of what a shell or an interpreter runs. A script with any
+/// other, or none, is known by its `#!`.
+let scripts : Array[StringView] = [
+  "sh", "bash", "zsh", "fish", "py", "rb", "pl", "php", "lua", "tcl", "js", "mjs",
+  "cjs", "ts", "ps1", "bat", "cmd",
+]
 
 ///|
 /// Whether a file's tests are known only from its text: read it for
 /// `File::new`, and no other.
 pub fn reads(path : String) -> Bool {
-  kind(path) is (Swift | SwiftPackage | Rust | MoonBit | Make)
+  kind(path) is (Swift | SwiftPackage | Rust | MoonBit | Make | Unsure)
 }
 
 ///|
@@ -89,7 +101,8 @@ pub fn File::new(path : String, text : String) -> File {
   }
 
   let holds = match kind(path) {
-    Named | Go => Tests
+    Script | Go => Tests
+    Unsure => if text.has_prefix("#!") { Tests } else { Nothing }
     Other => Nothing
     Swift => tests(swift_test)
     Rust => tests(rust_test)
