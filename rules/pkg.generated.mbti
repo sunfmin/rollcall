@@ -1,0 +1,39 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/rules"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn every(FixedArray[Bool]) -> Bool
+
+pub fn judge(had~ : FixedArray[Bool], exited~ : Bool, code~ : Int32, said~ : Bool, once~ : FixedArray[Bool]) -> Kind
+
+pub fn settle(FixedArray[Kind]) -> Kind?
+
+pub fn tally(FixedArray[Kind?]) -> Counts
+
+pub fn tolerates(Kind, ci~ : Bool, named~ : Bool, excused~ : FixedArray[Bool]) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Counts {
+  passed : Int32
+  failed : Int32
+  not_checked : Int32
+  never_ran : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Pass
+  Fail
+  Skip
+}
+
+// Type aliases
+
+// Traits

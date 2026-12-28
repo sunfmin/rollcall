@@ -1,0 +1,41 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/verdict"
+
+import {
+  "moonbitlang/core/debug",
+  "rollcall/roll",
+}
+
+// Values
+pub fn ending(Array[@roll.Check], Array[@roll.Run], @roll.Round?) -> Ending
+
+pub fn missing(@roll.Check, Map[String, Bool]) -> Array[String]
+
+pub fn outcome(@roll.Check, Map[String, Bool], Did) -> @roll.Outcome
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Did {
+  Exited(code~ : Int32, lines~ : Array[String])
+  PastLimit(leaves~ : Array[String])
+  NotStarted
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ending {
+  result : Result
+  lines : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Result {
+  Green
+  Red
+  NotAllChecked
+}
+
+// Type aliases
+
+// Traits

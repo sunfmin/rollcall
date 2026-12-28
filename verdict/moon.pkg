@@ -1,0 +1,6 @@
+// What became of a check and of a round, pure: no I/O. What decides is in
+// `rules`, proved; here is what they are asked and the words.
+import {
+  "rollcall/roll",
+  "rollcall/rules",
+}

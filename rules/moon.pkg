@@ -1,0 +1,3 @@
+// The rules of the decisions in docs/adr, pure, over plain values: `moon
+// prove` reads no Array and no Map. `verdict` and `view` decide by them.
+proof_enabled = true
