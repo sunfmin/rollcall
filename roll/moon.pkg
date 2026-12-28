@@ -1,0 +1,2 @@
+// The project's checks and what became of them, pure: no I/O. It holds types
+// alone, with nothing to prove, and `moon prove` reads no Array.

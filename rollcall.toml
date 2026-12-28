@@ -1,0 +1,17 @@
+# rollcall's own checks, read by rollcall.
+project = "rollcall"
+categories = ["Everything"]
+limit = 900
+
+[round.gate]
+jobs = 1
+
+[check.gate]
+category = "Everything"
+protects = "the tool builds, keeps its contracts and passes its tests"
+run = "./gate.sh"
+evidence = "exit"
+needs = ["program:slimfit", "program:truefit", "program:docfit"]
+rounds = ["gate"]
+no-ci = "the repository has no CI of its own, only its release"
+covers = ["*/*_test.mbt", "*/*/*_wbtest.mbt", "scratch/*_wbtest.mbt"]

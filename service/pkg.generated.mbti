@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/service"
+
+import {
+  "rollcall/core",
+}
+
+// Values
+pub async fn handle(@core.Request, db~ : String) -> @core.Answer
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

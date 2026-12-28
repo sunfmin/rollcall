@@ -1,0 +1,90 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/roll"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Check {
+  name : String
+  category : String
+  protects : String
+  run : String
+  evidence : Evidence
+  needs : Array[String]
+  rounds : Array[String]
+  by_hand : String?
+  no_ci : String?
+  limit : Int32
+  alone : Bool
+  after : Array[String]
+  covers : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Evidence {
+  Lines(Array[String])
+  ExitOnly
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Need {
+  word : String
+  probe : String
+  says : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Passed
+  Failed(String)
+  NotChecked(Array[String])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Project {
+  name : String
+  categories : Array[String]
+  env : Map[String, String]
+  needs : Array[Need]
+  rounds : Array[Round]
+  checks : Array[Check]
+  left_out : Map[String, String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Round {
+  name : String
+  jobs : Int32
+  ci : String?
+  must : Array[String]
+  lacks : Map[String, String]
+  env : Map[String, String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Run {
+  check : String
+  commit : String
+  tree : String?
+  outcome : Outcome
+  at : Int64
+  seconds : Double
+  cpu_seconds : Double
+  busy : Double
+  place : String
+  os : String
+  round : String?
+  ci_run : String?
+  needs : Map[String, Bool]
+}
+
+// Type aliases
+
+// Traits
