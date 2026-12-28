@@ -509,3 +509,82 @@ async test "a file declared as written takes no pass away, and one not declared 
     assert_true(words.contains("next: rollcall run --missing"), msg=words)
   })
 }
+
+///|
+/// Three checks, the last of which only a person starts.
+let filmed : String =
+  #|project = "lantern"
+  #|categories = ["Core"]
+  #|limit = 20
+  #|
+  #|[round.gate]
+  #|jobs = 1
+  #|
+  #|[check.Long]
+  #|category = "Core"
+  #|protects = "a day of use"
+  #|run = "until [ -e ../sped ]; do sleep 0.02; done"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = ["gate"]
+  #|beside = true
+  #|
+  #|[check.Speed]
+  #|category = "Core"
+  #|protects = "how fast the timer starts"
+  #|run = "touch ../sped"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = ["gate"]
+  #|alone = true
+  #|
+  #|[check.Film]
+  #|category = "Core"
+  #|protects = "how it looks"
+  #|run = "touch ../filmed"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = []
+  #|by-name = "it takes the screen"
+
+///|
+async test "a check only a person starts runs by its name alone, and is named as not checked till then" {
+  with_project(filmed, async fn(project) {
+    let film = "Film not checked: only a person starts it, by its name: it takes the screen\n"
+    // Long ends only once Speed, which is `alone`, ran beside it.
+    let (code, out, _) = project.call(["run", "--round", "gate"])
+    assert_eq((code, out), (0, "gate: green, 2 passed\n"))
+    let (code, out, _) = project.call(["run", "--category", "Core"])
+    assert_eq((code, out), (0, "\{film}green, 2 passed, 1 not checked\n"))
+    let missing = () => project.call(["run", "--missing"])
+    assert_eq(
+      missing(),
+      (
+        0,
+        "\{film}green, 1 not checked\nleft out: 2 passed for these files before\n",
+        "",
+      ),
+    )
+    assert_false(@fs.exists("\{project.root}/../filmed"))
+    let words = project.call(["status"]).1
+    assert_true(
+      words.contains("not checked\n  Film  only a person starts it") &&
+      !words.contains("next:"),
+      msg=words,
+    )
+    let list = project.call(["list"]).1
+    assert_true(
+      list.contains("only by its name: it takes the screen"),
+      msg=list,
+    )
+    // A person does, and then it counts as any other.
+    assert_eq(project.call(["run", "Film"]).1, "green, 1 passed\n")
+    assert_true(@fs.exists("\{project.root}/../filmed"))
+    assert_eq(
+      missing(),
+      (0, "green\nleft out: 3 passed for these files before\n", ""),
+    )
+    let (code, out, _) = project.call(["run", "--category", "Core"])
+    assert_eq((code, out), (0, "green, 2 passed\n"))
+  })
+}

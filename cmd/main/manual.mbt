@@ -45,7 +45,9 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Runs checks here, each only where what it needs is there, and records every run.
           #|
-          #|Say which in one way: names (`rollcall run Lint Units`), `--category`, `--round`, or `--missing`. Of a round, as many start at once as its `jobs` says, 1 when it says nothing; otherwise one at a time. A check waits for those it names under `after` that were asked for too, and the `alone` ones run last, one at a time.
+          #|Say which in one way: names (`rollcall run Lint Units`), `--category`, `--round`, or `--missing`. Of a round, as many start at once as its `jobs` says, 1 when it says nothing; otherwise one at a time. A check waits for those it names under `after` that were asked for too, and the `alone` ones run last, one at a time. A `beside` check starts at once and takes none of the `jobs`: no `alone` one waits for it.
+          #|
+          #|A check with `by-name` is started by its name and in no other way: `--category` and `--missing` name it as not checked with its reason, and hold nothing back for it. An agent names it only when a person asked for that check.
           #|
           #|Progress goes to stderr, a failed check's output whole. Each check has a `TMPDIR` of its own, and its output goes to a log in `logs/` beside the store. A check past its `limit` is ended with every process it started. To wait for a quiet machine or a shared device, queue the whole command, such as `greenlight run 'rollcall run --round gate'`.
           #|
@@ -81,7 +83,7 @@ impl @help.Command for Command with fn help(self) {
           ),
           @help.Arg::flag(
             "missing",
-            help="Every check with no pass for the files as they are now. Exits 0 once all have one.",
+            help="Every check with no pass for the files as they are now. Exits 0 once all but those only a person starts have one.",
             field=Switch,
           ),
         ],
@@ -95,7 +97,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Reads `rollcall.toml` alone and starts nothing. A check whose only evidence is its exit code is marked so, the weaker proof.
           #|
-          #|Answers `{"project": "…", "checks": [{"check": "…", "category": "…", "protects": "…", "run": "…", "evidence": ["…"] | "exit", "needs": ["…"], "rounds": ["…"], "by_hand": "…" | null, "no_ci": "…" | null}]}`.
+          #|Answers `{"project": "…", "checks": [{"check": "…", "category": "…", "protects": "…", "run": "…", "evidence": ["…"] | "exit", "needs": ["…"], "rounds": ["…"], "by_hand": "…" | null, "by_name": "…" | null, "no_ci": "…" | null}]}`.
         ),
       )
     Check =>
@@ -118,6 +120,8 @@ impl @help.Command for Command with fn help(self) {
           #|Answers for a commit which checks passed, failed, were not checked or never ran, on which machine, when and for how long.
           #|
           #|A run counts when it tested the same files as the commit's, so a pass before the commit, or before an amend that changed no file, counts. An older pass is shown as older and never counted. Of one machine the newest run counts; across machines a failure outweighs a pass, and a pass outweighs not checked. `could run on` comes from the needs each machine had in its latest runs.
+          #|
+          #|A check only a person starts (`by-name`) is not checked, with that reason, until somebody did. `next:` never stands for it alone.
           #|
           #|Without a commit it answers for the files as they are now, and says second how many differ from the commit and which: they explain a list of checks that never ran. Files under `[written]` are no part of the comparison.
           #|
@@ -271,7 +275,7 @@ impl @help.Command for Command with fn help(self) {
 let results : String =
   #|A check passes, fails, or is not checked, and not checked is never a pass.
   #|
-  #|- **Failed**: past its limit; an exit other than 0 or 75; exit 75 without a line `NOT CHECKED: <reason>`; or exit 0 with a line of its `evidence` missing or printed twice.
+  #|- **Failed**: past its limit (on macOS its reason names each permission macOS asked a person for meanwhile, such as `macOS was asking a person for Camera for Lantern`: a person must answer before it can pass); an exit other than 0 or 75; exit 75 without a line `NOT CHECKED: <reason>`; or exit 0 with a line of its `evidence` missing or printed twice.
   #|- **Not checked**: something it needs is not here, so it was never started; or it printed a line `NOT CHECKED: <reason>`. Such a line outweighs exit 0 and all the evidence: a part was left out. A check that finds it can test nothing prints one and exits 75.
   #|- **Passed**: everything else.
   #|
@@ -332,8 +336,27 @@ let file : String =
   #|rounds = ["gate"]
   #|no-ci = "a shared runner's speed says nothing"
   #|limit = 60
-  #|alone = true                        # last, with nothing beside it
+  #|alone = true                        # last, with none beside it that shares the jobs
   #|after = ["Units"]
+  #|
+  #|[check.Day]
+  #|category = "Core"
+  #|protects = "a day of use"
+  #|run = "sh tests/day.sh"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = ["gate"]
+  #|no-ci = "it takes too long there"
+  #|beside = true                       # at once, taking none of the round's jobs
+  #|
+  #|[check.Film]
+  #|category = "Window"
+  #|protects = "how the window moves"
+  #|run = "sh tests/film.sh"
+  #|evidence = "exit"
+  #|needs = ["login"]
+  #|rounds = []
+  #|by-name = "it takes over the screen" # only a person starts it: `rollcall run Film`
   #|
   #|[left-out]                          # tests no check runs, each with its reason
   #|"tests/test_by_hand.py" = "a person looks at the lamp"
@@ -342,9 +365,11 @@ let file : String =
   #|"docs/timings.txt" = "Speed writes the times it measured, and nothing reads them"
   #|```
   #|
-  #|- A check requires `category`, `protects`, `run`, `evidence`, `needs` and `rounds`. `rounds = []` requires `by-hand = "why"`. In a project with a CI round, a check in local rounds alone requires `no-ci = "why"`; one by hand has none. Nothing is defaulted silently, and a wrong file is refused with every fault at once.
+  #|- A check requires `category`, `protects`, `run`, `evidence`, `needs` and `rounds`. `rounds = []` requires `by-hand = "why"` or `by-name = "why"`. In a project with a CI round, a check in local rounds alone requires `no-ci = "why"`; one in no round has none. Nothing is defaulted silently, and a wrong file is refused with every fault at once.
   #|- `[written]` takes a file out of what a pass is held to: its changes, committed or not, take no pass away. So name only a file no check reads. In a glob `*` and `?` stay within a directory and `**` does not.
-  #|- The order of the checks in the file is the order they start in.
+  #|- The order of the checks in the file is the order they start in. `after` holds between any two.
+  #|- `beside = true` is for a check that mostly waits or manages its own parallelism. An `alone` check waits for all that share the jobs and not for those beside, so a check has one of the two at most.
+  #|- `by-hand` keeps a check out of the rounds, and `--missing` still starts it. `by-name` keeps it from everything but its name, for one that takes over the screen or the machine.
   #|- Needs built in: `login` (a person's session with windows), `app-launch` (a login session that can start apps, such as Terminal's own window), `screen` (a physical display), `rosetta`, `xcode`, `program:<name>` (on `PATH`), `library:<name>` (known to `pkg-config`). Every other word is the project's `[need.<word>]`.
   #|- `login` says that windows can be shown, `app-launch` that an app can be started, as `xcodebuild test` does to host a suite in one: a terminal multiplexer often has the first and lacks the second.
   #|- A need is asked on every run, in the process that will run the check. A probe has 10 s, and one that does not answer means not here.

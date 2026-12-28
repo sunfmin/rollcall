@@ -115,9 +115,11 @@ test "a whole file is read into the project" {
       needs: ["scale"],
       rounds: ["fast", "cloud"],
       by_hand: None,
+      by_name: None,
       no_ci: None,
       limit: 600,
       alone: false,
+      beside: false,
       after: [],
       covers: ["tests/dough_*"],
     },
@@ -130,9 +132,11 @@ test "a whole file is read into the project" {
       needs: ["oven", "login", "program:jq"],
       rounds: ["fast"],
       by_hand: None,
+      by_name: None,
       no_ci: Some("the runner has no oven"),
       limit: 1200,
       alone: true,
+      beside: false,
       after: ["Knead"],
       covers: [],
     },
@@ -145,9 +149,11 @@ test "a whole file is read into the project" {
       needs: [],
       rounds: [],
       by_hand: Some("a person tastes"),
+      by_name: None,
       no_ci: None,
       limit: 600,
       alone: false,
+      beside: false,
       after: [],
       covers: [],
     },
@@ -334,6 +340,48 @@ test "a reason for what is not so is refused" {
   assert_eq(spoiled("by-hand =", "no-ci = \"x\"\nby-hand ="), [
     "`check.Taste` has a `no-ci` beside its `by-hand`",
   ])
+}
+
+///|
+test "a check only a person starts is in no round and gives that one reason" {
+  let by_name = (rest : String) => {
+    spoiled(
+      "by-hand = \"a person tastes\"",
+      "by-name = \"it takes the screen\"\n" + rest,
+    )
+  }
+  let text = kitchen.replace(old="by-hand =", new="by-name =")
+  guard @manifest.parse(text) is Ok(project) else { fail("refused") }
+  let taste = project.checks[2]
+  assert_eq((taste.by_name, taste.by_hand), (Some("a person tastes"), None))
+  assert_eq(by_name("by-hand = \"x\""), [
+    "`check.Taste` has a `by-hand` beside its `by-name`",
+  ])
+  assert_eq(by_name("no-ci = \"x\""), [
+    "`check.Taste` has a `no-ci` beside its `by-name`",
+  ])
+  // In a local round and in a CI one: one fault each.
+  assert_eq(spoiled("no-ci = \"the runner has no oven\"", "by-name = \"x\""), [
+    "`check.Bake all` has a `by-name` and is in a round",
+  ])
+  assert_eq(spoiled("covers = [", "by-name = \"x\"\ncovers = ["), [
+    "`check.Knead` has a `by-name` and is in a round",
+  ])
+}
+
+///|
+test "a check is beside the others or alone, never both" {
+  let text = kitchen.replace(old="covers = [", new="beside = true\ncovers = [")
+  guard @manifest.parse(text) is Ok(project) else { fail("refused") }
+  assert_eq(project.checks.map(check => (check.beside, check.alone)), [
+    (true, false),
+    (false, true),
+    (false, false),
+  ])
+  assert_eq(spoiled("alone = true", "alone = true\nbeside = true"), [
+    "`check.Bake all` is both `alone` and `beside`",
+  ])
+  assert_eq(spoiled("alone = true", "alone = false\nbeside = true"), [])
 }
 
 ///|

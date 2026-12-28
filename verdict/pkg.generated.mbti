@@ -9,13 +9,17 @@ import {
 // Values
 pub const REASON_CHARS : Int32 = 200
 
-pub fn ending(Array[@roll.Check], Array[@roll.Run], @roll.Round?) -> Ending
+pub fn ending(Array[@roll.Check], Array[@roll.Run], @roll.Round?, unasked? : Array[@roll.Check]) -> Ending
 
 pub fn missing(@roll.Check, Map[String, Bool]) -> Array[String]
 
 pub fn one_line(String) -> String
 
+pub fn only_by_name(@roll.Check) -> String?
+
 pub fn outcome(@roll.Check, Map[String, Bool], Did) -> @roll.Outcome
+
+pub fn prompts(String) -> Array[String]
 
 // Errors
 
@@ -23,7 +27,7 @@ pub fn outcome(@roll.Check, Map[String, Bool], Did) -> @roll.Outcome
 #derive(Eq, @debug.Debug)
 pub(all) enum Did {
   Exited(code~ : Int32, lines~ : Array[String])
-  PastLimit(leaves~ : Array[String])
+  PastLimit(leaves~ : Array[String], prompts~ : Array[String])
   NotStarted
 }
 

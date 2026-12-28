@@ -107,15 +107,22 @@ async fn run(
     }
     @fs.mkdir(here.logs, recursive=true, allow_existing=true)
     with_store(db, async fn(store) {
-      let known = checks.length()
-      let checks = if missing {
-        here.unpassed(@runs.known(store, project.name))
+      // One only a person starts, and nobody named: told, not started.
+      let left = (check : @roll.Check) => {
+        names.is_empty() && check.by_name is Some(_)
+      }
+      let open = if missing || checks.any(left) {
+        here.unpassed(checks, @runs.known(store, project.name))
       } else {
         checks
       }
-      let passed = known - checks.length()
+      let passed = if missing { checks.length() - open.length() } else { 0 }
+      let unasked = open.filter(left)
+      let checks = (if missing { open } else { checks }).filter(check => {
+        !left(check)
+      })
       let (runs, changed) = here.call(store, checks)
-      let ending = @verdict.ending(checks, runs, round)
+      let ending = @verdict.ending(checks, runs, round, unasked~)
       let lines = ending.lines
       let uncounted = runs.filter(run => run.tree is None)
       if !uncounted.is_empty() {
@@ -160,16 +167,21 @@ fn file_name(name : String) -> String {
 }
 
 ///|
-/// The checks with no pass for the files as they are. One whose need is not
-/// here goes the way of any other: asked, not started, and told.
+/// Those of `checks` with no pass for the files as they are. One whose need
+/// is not here goes the way of any other: asked, not started, and told.
 async fn Here::unpassed(
   self : Here,
+  checks : Array[@roll.Check],
   runs : Array[@roll.Run],
 ) -> Array[@roll.Check] {
   let tree = @driver.tested(self.root).tree
-  let status = @view.status(self.project, runs, commit=self.commit, tree~, history=[
-    (self.commit, tree),
-  ])
+  let status = @view.status(
+    { ..self.project, checks, },
+    runs,
+    commit=self.commit,
+    tree~,
+    history=[(self.commit, tree)],
+  )
   status.checks
   .filter(entry => !(entry.state is Some(Pass)))
   .map(entry => entry.check)

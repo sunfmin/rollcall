@@ -1,0 +1,15 @@
+{
+  "by": "truefit 0.1.59",
+  "cases": {
+    "an-option-it-does-not-take": "agree",
+    "nothing-was-logged": "agree"
+  },
+  "date": "2026-12-28",
+  "digest": "5e44fea71fd3b01c7e54f6785e1c97ebf494de770a704590a04425abe9db1f94",
+  "inputs": {
+    "tests/standins/log": "ff4b928a7a6925312aad16773aed91b0071fe84f03a8baffafe793f47cecc779",
+    "truefit.toml [[standin]]": "45d2e04337c842e03d7f5bb3683e7de278a0c47bcc8dae05851a5dd0bd3866cc"
+  },
+  "target": null,
+  "version": "27.3"
+}

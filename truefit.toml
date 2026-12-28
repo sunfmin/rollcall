@@ -50,6 +50,28 @@ name = "an-option-it-does-not-take"
 fault = "bad-option"
 args = ["run", "list", "--invalid-argument"]
 
+[[standin]]
+name = "log"
+run = ["tests/standins/log"]
+real = ["/usr/bin/log"]
+version = ["sw_vers", "-productVersion"]
+needs = "macOS"
+faults = ["bad-option"]
+compare = ["exit", "stdout", "stderr"]
+normalise = [
+    # The real one adds its usage.
+    { pattern = '(unrecognized option [^\n]*)[\s\S]*', replace = "$1" },
+]
+
+[[standin.case]]
+name = "nothing-was-logged"
+args = ["show", "--predicate", 'subsystem == "com.example.nothing"', "--last", "1m", "--info", "--style", "compact"]
+
+[[standin.case]]
+name = "an-option-it-does-not-take"
+fault = "bad-option"
+args = ["show", "--nope"]
+
 [[promise]]
 name = "not-checked-is-no-pass"
 source = "docs/adr/0001-three-results.md:5"
@@ -93,3 +115,33 @@ says = "A missing fact refuses the file, and a refusal names every fault at once
 check = ["test every fault of a file is named at once by its line, a missing fact refuses the file"]
 why = "\"at once\" means in one answer: the file is read by one pure function, and nothing runs beside it"
 why_forever = true
+
+[[promise]]
+name = "log-asked-past-a-limit-alone"
+source = "docs/adr/0001-three-results.md:9"
+says = "The system's log is asked only then, and has 10 s to answer."
+check = ["test past its limit alone, macOS's log is asked what a person was asked meanwhile", "test a log that fails, or does not answer in ten seconds, adds nothing"]
+
+[[promise]]
+name = "no-round-says-why"
+source = "docs/adr/0003-one-file-names-every-check.md:7"
+says = "A check in no round says why under `by-hand`, or under `by-name` when only a person starts it."
+check = ["test a check in no round says why and so does one in local rounds alone", "test a check only a person starts is in no round and gives that one reason"]
+
+[[promise]]
+name = "by-name-alone-starts-it"
+source = "docs/adr/0005-a-check-only-a-person-starts.md:5"
+says = "`by-name = \"why\"` keeps a check from every start but its own name: no round, category or `--missing` starts it."
+check = ["test a check only a person starts runs by its name alone, and is named as not checked till then", "test a check only a person starts is in no round and gives that one reason"]
+
+[[promise]]
+name = "by-name-holds-nothing-back"
+source = "docs/adr/0005-a-check-only-a-person-starts.md:7"
+says = "It holds nothing back: `--missing` exits 0 once every other check has its pass."
+check = ["test a check only a person starts runs by its name alone, and is named as not checked till then", "test a check only a person starts is named with its reason and holds nothing back"]
+
+[[promise]]
+name = "next-leads-nobody-to-it"
+source = "docs/adr/0005-a-check-only-a-person-starts.md:8"
+says = "`next:` in `status` stands only for checks it may start."
+check = ["test a check only a person starts is not checked with that reason, and next leads nobody to it"]

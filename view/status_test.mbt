@@ -9,9 +9,11 @@ fn check(name : String, needs~ : Array[String] = []) -> @roll.Check {
     needs,
     rounds: ["gate"],
     by_hand: None,
+    by_name: None,
     no_ci: None,
     limit: 60,
     alone: false,
+    beside: false,
     after: [],
     covers: [],
   }
@@ -369,6 +371,7 @@ test "the status in JSON" {
       #|   "check": "Video",
       #|   "category": "Core",
       #|   "state": "failed",
+      #|   "by_name": null,
       #|   "ran": [
       #|    {
       #|     "place": "north",
@@ -391,6 +394,7 @@ test "the status in JSON" {
       #|   "check": "Arm",
       #|   "category": "Core",
       #|   "state": "not_checked",
+      #|   "by_name": null,
       #|   "ran": [
       #|    {
       #|     "place": "north",
@@ -415,6 +419,7 @@ test "the status in JSON" {
       #|   "check": "Pay",
       #|   "category": "Core",
       #|   "state": "never_ran",
+      #|   "by_name": null,
       #|   "ran": [],
       #|   "could_run": [
       #|    {
@@ -516,4 +521,50 @@ test "a status says in its second line which working files differ from the commi
     fail("no `changed`")
   }
   assert_eq(changed, { "count": 6, "first": ["a", "b", "c", "d", "e"] })
+}
+
+///|
+test "a check only a person starts is not checked with that reason, and next leads nobody to it" {
+  let film = { ..check("Film"), by_name: Some("it takes the screen"), }
+  let of = (runs : Array[@roll.Run]) => status([check("Core"), film], runs)
+  let why = "Film  only a person starts it, by its name: it takes the screen"
+  let next = (status : @view.Status) => {
+    guard ToJson::to_json(status) is { "next": next, .. } else { fail("json") }
+    assert_eq(status.words().contains("next: "), !(next is Null))
+    next
+  }
+  let fresh = of([])
+  assert_eq(fresh.counts, {
+    passed: 0,
+    failed: 0,
+    not_checked: 1,
+    never_ran: 1,
+  })
+  assert_true(
+    fresh.words().contains("not checked\n  \{why}\n"),
+    msg=fresh.words(),
+  )
+  assert_eq(next(fresh), "rollcall run --missing")
+  // All others passed: there is nothing to do.
+  let rest = of([ran("Core", Passed)])
+  assert_true(rest.words().contains(why))
+  assert_eq(next(rest), Json::null())
+  guard ToJson::to_json(rest)
+    is {
+      "checks": [
+        { "by_name": Null, .. },
+        { "state": "not_checked", "by_name": "it takes the screen", .. },
+      ],
+      ..
+    } else {
+    fail("json")
+  }
+  // One a person started counts as any other, and its failure is his.
+  let failed = of([ran("Core", Passed), ran("Film", Failed("exit 1"))])
+  assert_eq(failed.checks[1].state, Some(Fail))
+  assert_true(failed.words().contains("only a person starts it, by its name"))
+  assert_eq(next(failed), Json::null())
+  let passed = of([ran("Core", Passed), ran("Film", Passed)])
+  assert_eq(passed.counts.passed, 2)
+  assert_false(passed.words().contains("only a person"))
 }

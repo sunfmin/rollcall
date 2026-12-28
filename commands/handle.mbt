@@ -208,9 +208,10 @@ fn list(project : @roll.Project) -> @wire.Answer {
         facts.push("needs \{check.needs.join(", ")}")
       }
       facts.push(
-        match check.by_hand {
-          Some(why) => "by hand: \{why}"
-          None => "rounds \{check.rounds.join(", ")}"
+        match check {
+          { by_name: Some(why), .. } => "only by its name: \{why}"
+          { by_hand: Some(why), .. } => "by hand: \{why}"
+          _ => "rounds \{check.rounds.join(", ")}"
         },
       )
       if check.no_ci is Some(why) {
@@ -241,6 +242,7 @@ fn list(project : @roll.Project) -> @wire.Answer {
           "needs": ToJson::to_json(check.needs),
           "rounds": ToJson::to_json(check.rounds),
           "by_hand": nullable(check.by_hand),
+          "by_name": nullable(check.by_name),
           "no_ci": nullable(check.no_ci),
         }),
       ),

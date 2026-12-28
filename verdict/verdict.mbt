@@ -5,7 +5,8 @@ pub(all) enum Did {
   /// It ended by itself. `lines` is all it printed.
   Exited(code~ : Int32, lines~ : Array[String])
   /// It was ended at the check's limit, while in the commands `leaves`.
-  PastLimit(leaves~ : Array[String])
+  /// `prompts` are the permissions macOS asked a person for meanwhile.
+  PastLimit(leaves~ : Array[String], prompts~ : Array[String])
   /// Nothing was started.
   NotStarted
 }
@@ -30,6 +31,15 @@ pub fn missing(check : @roll.Check, asked : Map[String, Bool]) -> Array[String] 
 }
 
 ///|
+/// Why nothing but a person starts `check`. None for one that a round, a
+/// category or `--missing` may start.
+pub fn only_by_name(check : @roll.Check) -> String? {
+  check.by_name.map(why => {
+    one_line("only a person starts it, by its name: \{why}")
+  })
+}
+
+///|
 /// What became of `check`. `@rules.judge` alone decides; the rest is reasons.
 pub fn outcome(
   check : @roll.Check,
@@ -39,7 +49,7 @@ pub fn outcome(
   let missing = missing(check, asked)
   let (exit, lines) = match did {
     Exited(code~, lines~) => (Some(code), lines)
-    PastLimit(_) | NotStarted => (None, [])
+    PastLimit(..) | NotStarted => (None, [])
   }
   let said = lines.filter_map(not_checked)
   let evidence = match check.evidence {
@@ -89,12 +99,21 @@ fn why(
 ) -> String {
   match did {
     NotStarted => "it never started"
-    PastLimit(leaves~) => {
+    PastLimit(leaves~, prompts~) => {
       let limit = "past its limit of \{check.limit} s"
-      if leaves.is_empty() {
-        limit
+      // The prompts before the commands: a long reason loses its end.
+      let (why, within) = if prompts.is_empty() {
+        (limit, ", in")
       } else {
-        "\{limit}, in \{leaves.join(", ")}"
+        (
+          "\{limit}; macOS was asking a person for \{prompts.join(", ")}",
+          "; in",
+        )
+      }
+      if leaves.is_empty() {
+        why
+      } else {
+        "\{why}\{within} \{leaves.join(", ")}"
       }
     }
     Exited(code=NOTHING_CHECKED, ..) =>

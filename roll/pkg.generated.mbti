@@ -20,9 +20,11 @@ pub(all) struct Check {
   needs : Array[String]
   rounds : Array[String]
   by_hand : String?
+  by_name : String?
   no_ci : String?
   limit : Int32
   alone : Bool
+  beside : Bool
   after : Array[String]
   covers : Array[String]
 }

@@ -271,12 +271,14 @@ fn read_check(check : Section, declared : Declared) -> @roll.Check {
     owed="add `rounds = [...]`, or `rounds = []` with `by-hand = \"<why>\"`",
   )
   let by_hand = check.text("by-hand")
+  let by_name = check.text("by-name")
   let no_ci = check.text("no-ci")
   let limit = match check.number("limit") {
     None => declared.limit
     own => own
   }
   let alone = check.flag("alone")
+  let beside = check.flag("beside")
   let after = check.texts("after").unwrap_or([])
   let covers = check.texts("covers").unwrap_or([])
   check.close()
@@ -314,6 +316,13 @@ fn read_check(check : Section, declared : Declared) -> @roll.Check {
       )
     }
   }
+  if alone && beside {
+    check.refuse(
+      check.line_of("beside"),
+      "\{check.shown()} is both `alone` and `beside`",
+      "keep `alone` when no check that shares the jobs may run with it, `beside` when it mostly waits",
+    )
+  }
   if placed is Some(placed) {
     refuse_placing(check, placed, declared.rounds)
   }
@@ -326,9 +335,11 @@ fn read_check(check : Section, declared : Declared) -> @roll.Check {
     needs: asked.map(word => word.0),
     rounds: placed.unwrap_or([]).map(round => round.0),
     by_hand,
+    by_name,
     no_ci,
     limit: limit.unwrap_or(0),
     alone,
+    beside,
     after: after.map(name => name.0),
     covers: covers.map(claim => claim.0),
   }
@@ -370,9 +381,9 @@ fn read_evidence(check : Section) -> @roll.Evidence {
 }
 
 ///|
-/// A check in no round owes `by-hand`, and one in local rounds alone, where the
-/// project has a CI round, `no-ci`. Neither may give the reason for what is not
-/// so, and `by-hand` speaks for CI too.
+/// A check in no round owes `by-hand` or `by-name`, and one in local rounds
+/// alone, where the project has a CI round, `no-ci`. None may give the reason
+/// for what is not so, and the first two speak for CI too.
 fn refuse_placing(
   check : Section,
   placed : Array[(String, Int32)],
@@ -392,17 +403,19 @@ fn refuse_placing(
   let ci = rounds.filter(round => round.ci is Some(_))
   let in_ci = ci.any(round => placed.any(name => name.0 == round.name))
   let line = check.line_of("rounds")
-  if placed.is_empty() && !check.has("by-hand") {
+  let why = ["by-name", "by-hand"].filter(key => check.has(key))
+  if placed.is_empty() && why.is_empty() {
     check.refuse(
       line,
       "\{check.shown()} is in no round and has no `by-hand`",
-      "put it in a round, or add `by-hand = \"<why no round starts it>\"`",
+      "put it in a round, or add `by-hand = \"<why no round starts it>\"`, or `by-name = \"<why only a person starts it>\"`",
     )
   }
   if !placed.is_empty() &&
     !ci.is_empty() &&
     !in_ci &&
     !unknown &&
+    !check.has("by-name") &&
     !check.has("no-ci") {
     check.refuse(
       line,
@@ -410,19 +423,23 @@ fn refuse_placing(
       "put it in one, or add `no-ci = \"<why CI does not run it>\"`",
     )
   }
-  if !placed.is_empty() && check.has("by-hand") {
+  if !placed.is_empty() && why is [key, ..] {
     check.refuse(
-      check.line_of("by-hand"),
-      "\{check.shown()} has a `by-hand` and is in a round",
+      check.line_of(key),
+      "\{check.shown()} has a `\{key}` and is in a round",
       "remove the one that is not so",
     )
   }
-  if placed.is_empty() && check.has("by-hand") && check.has("no-ci") {
-    check.refuse(
-      check.line_of("no-ci"),
-      "\{check.shown()} has a `no-ci` beside its `by-hand`",
-      "remove `no-ci`: `by-hand` says why no round starts it, CI's included",
-    )
+  if placed.is_empty() && why is [key, .. rest] {
+    for other in [..rest, "no-ci"] {
+      if check.has(other) {
+        check.refuse(
+          check.line_of(other),
+          "\{check.shown()} has a `\{other}` beside its `\{key}`",
+          "remove `\{other}`: `\{key}` says why no round starts it, CI's included",
+        )
+      }
+    }
   }
   if in_ci && check.has("no-ci") {
     check.refuse(

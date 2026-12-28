@@ -4,4 +4,5 @@
 import {
   "rollcall/roll",
   "rollcall/rules",
+  "rollcall/verdict",
 }

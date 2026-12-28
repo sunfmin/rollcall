@@ -1,0 +1,27 @@
+#!/bin/sh
+# macOS's unified log as `log show` prints it. $LOG_WORLD is a file of the
+# lines it holds for the time asked, and each call is added to
+# $LOG_WORLD.calls; with none, it holds nothing.
+# TRUEFIT_FAULT: bad-option, answered by the option itself.
+call=$*
+if [ "$1" != show ]; then
+    echo "log: Unknown subcommand '$1'" >&2
+    exit 64
+fi
+shift
+while [ $# -gt 0 ]; do
+    case $1 in
+    --predicate | --last | --style) shift ;;
+    --info) ;;
+    *)
+        echo "log: unrecognized option \`$1'" >&2
+        exit 64
+        ;;
+    esac
+    shift
+done
+echo 'Timestamp               Ty Process[PID:TID]'
+if [ -n "$LOG_WORLD" ]; then
+    echo "$call" >> "$LOG_WORLD.calls"
+    cat "$LOG_WORLD"
+fi

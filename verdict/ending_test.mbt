@@ -130,3 +130,20 @@ test "checks asked for outside a round are green only when all are checked" {
     Red,
   )
 }
+
+///|
+test "a check only a person starts is named with its reason and holds nothing back" {
+  let film = { ..check("Film"), by_name: Some("it takes\nthe screen"), }
+  let of = (checks : Array[@roll.Check], runs : Array[@roll.Run]) => {
+    @verdict.ending(checks, runs, None, unasked=[film])
+  }
+  let ending = of([check("Core")], [run("Core", Passed)])
+  assert_eq(ending.result, Green)
+  assert_eq(ending.lines, [
+    "Film not checked: only a person starts it, by its name: it takes the screen",
+    "green, 1 passed, 1 not checked",
+  ])
+  assert_eq(of([], []).result, Green)
+  assert_eq(of([check("Window")], [no_screen]).result, NotAllChecked)
+  assert_eq(of([check("Core")], [run("Core", Failed("exit 1"))]).result, Red)
+}

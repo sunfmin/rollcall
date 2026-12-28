@@ -29,13 +29,17 @@ pub(all) struct Check {
   evidence : Evidence
   needs : Array[String]
   rounds : Array[String]
-  /// Why no round starts it. Given when `rounds` is empty.
+  /// Why no round starts it. Given when `rounds` is empty and `by_name` is not.
   by_hand : String?
+  /// Why only a person starts it, by its name: nothing else ever does.
+  by_name : String?
   /// Why no CI round starts it.
   no_ci : String?
   /// Seconds.
   limit : Int32
   alone : Bool
+  /// It takes none of a round's `jobs`. Never with `alone`.
+  beside : Bool
   after : Array[String]
   covers : Array[String]
 }

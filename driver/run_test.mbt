@@ -13,9 +13,11 @@ fn check(
     needs,
     rounds: [],
     by_hand: None,
+    by_name: None,
     no_ci: None,
     limit,
     alone: false,
+    beside: false,
     after: [],
     covers: [],
   }
@@ -106,7 +108,7 @@ async test "at its limit a check ends with its whole tree, and only the log hold
       #|sleep 302
       #|echo never
     let ran = ran(dir, check(script, limit=1))
-    guard ran.did is PastLimit(leaves~) else { fail(@debug.to_string(ran)) }
+    guard ran.did is PastLimit(leaves~, ..) else { fail(@debug.to_string(ran)) }
     leaves.sort()
     // macOS's `perl` runs the program of its version, such as `perl5.34`.
     guard leaves is [perl, "sleep"] else { fail(@fs.read_text("\{dir}/log")) }
@@ -224,5 +226,70 @@ async test "a check that cannot start says why" {
       error => raise error
     }
     fail(@debug.to_string(said))
+  })
+}
+
+///|
+/// `run` with a limit of 1 s, the stand-in of macOS's log on PATH behind the
+/// programs of `dir`, and in the file `world` what it holds.
+async fn logged(dir : String, run : String) -> @driver.Ran {
+  let standins = @fs.realpath("tests/standins")
+  ran(dir, check(run, limit=1), env={
+    "PATH": "\{dir}:\{standins}:/usr/bin:/bin",
+    "LOG_WORLD": "\{dir}/world",
+  })
+}
+
+///|
+async test "past its limit alone, macOS's log is asked what a person was asked meanwhile" {
+  @scratch.with_dir("prompted", dir => {
+    let world =
+      #|2026-03-01 09:00:00.296 Df tccd[640:6ec5] [com.apple.TCC:access] AUTHREQ_PROMPTING: msgID=661.169, service=kTCCServiceSystemPolicyRemovableVolumes, subject=Sub:{com.example.Lantern}Resp:{TCCDProcess: identifier=Lantern, pid=328},
+    @fs.write_text("\{dir}/world", world)
+    let calls = "\{dir}/world.calls"
+    let system = (name : String) => {
+      @fs.write_text(
+        "\{dir}/uname",
+        "#!/bin/sh\necho \{name}\n",
+        permission=0o755,
+      )
+    }
+    system("Darwin")
+    assert_eq(logged(dir, "exit 1").did, Exited(code=1, lines=[]))
+    assert_false(@fs.exists(calls))
+    let ran = logged(dir, "sleep 306")
+    assert_eq(
+      ran.did,
+      PastLimit(leaves=["sleep"], prompts=[
+        "Removable Volumes for com.example.Lantern",
+      ]),
+    )
+    assert_eq(
+      @fs.read_text(calls),
+      "show --predicate subsystem == \"com.apple.TCC\" --last 1m --info --style compact\n",
+    )
+    // Another system has no such log, whatever goes by that name there.
+    @fs.remove(calls)
+    system("Linux")
+    let ran = logged(dir, "sleep 306")
+    assert_eq(ran.did, PastLimit(leaves=["sleep"], prompts=[]))
+    assert_false(@fs.exists(calls))
+  })
+}
+
+///|
+async test "a log that fails, or does not answer in ten seconds, adds nothing" {
+  @scratch.with_dir("unanswered", dir => {
+    // No world, so the stand-in fails; then a pipe nobody writes to.
+    let nothing = @verdict.PastLimit(leaves=["sleep"], prompts=[])
+    assert_eq(logged(dir, "sleep 306").did, nothing)
+    ignore(@process.run("/usr/bin/mkfifo", ["\{dir}/world"]))
+    let began = @async.now()
+    let ran = logged(dir, "sleep 306")
+    let seconds = (@async.now() - began).to_double() / 1000
+    assert_eq(ran.did, nothing)
+    // The check's own seconds are not the question's.
+    assert_true(ran.seconds < 3)
+    assert_true(seconds > 11 && seconds < 15)
   })
 }

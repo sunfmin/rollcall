@@ -18,12 +18,15 @@ pub fn named(names : Array[String]) -> String {
 }
 
 ///|
-/// What to run for the checks with no pass for these files.
+/// What to run for the checks with no pass for these files. None when only a
+/// person starts those left: whoever follows this line was not asked to.
 fn Status::next(self : Status) -> String? {
-  if self.counts.passed == self.checks.length() {
-    None
-  } else {
+  if self.checks.any(entry => {
+      !(entry.state is Some(Pass)) && entry.check.by_name is None
+    }) {
     Some("rollcall run --missing")
+  } else {
+    None
   }
 }
 
@@ -115,6 +118,9 @@ fn Entry::said(self : Entry) -> Array[String] {
         )
       }
     }
+  }
+  if @verdict.only_by_name(self.check) is Some(why) {
+    said.push(why)
   }
   if !self.nowhere.is_empty() {
     said.push("no machine seen has \{self.nowhere.join(", ")}")

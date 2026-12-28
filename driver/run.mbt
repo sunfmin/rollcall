@@ -105,7 +105,8 @@ pub async fn run(
   }
   let shell = shell(check.run, root~, env~, limit=check.limit, log~)
   let did = match shell.stuck {
-    Some(leaves) => @verdict.PastLimit(leaves~)
+    Some(leaves) =>
+      @verdict.PastLimit(leaves~, prompts=prompts(since=at, root~, env~))
     None => Exited(code=shell.code, lines=lines(@fs.read_binary(log)))
   }
   {
@@ -117,6 +118,31 @@ pub async fn run(
     cpu_seconds: shell.cpu_seconds,
     busy,
   }
+}
+
+///|
+/// Seconds macOS's log has to answer.
+const LOG_LIMIT : Int32 = 10
+
+///|
+/// The permissions macOS asked a person for since the time `since`, or up to
+/// a minute before it. None on another system, and none when its log does not
+/// answer in `LOG_LIMIT` seconds.
+async fn prompts(
+  since~ : Int64,
+  root~ : String,
+  env~ : Map[String, String],
+) -> Array[String] {
+  let minutes = (@async.now() - since) / 60000 + 1
+  let ask = "[ \"$(uname -s)\" = Darwin ] && log show --predicate 'subsystem == \"com.apple.TCC\"' --last \{minutes}m --info --style compact"
+  with_tmp(tmp => {
+    let log = "\{tmp}/log"
+    if shell(ask, root~, env~, limit=LOG_LIMIT, log~).stuck is Some(_) {
+      []
+    } else {
+      @verdict.prompts(@utf8.decode_lossy(@fs.read_binary(log)))
+    }
+  })
 }
 
 ///|

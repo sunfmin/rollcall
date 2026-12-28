@@ -19,11 +19,13 @@ pub(all) struct Ending {
 ///|
 /// How `checks` ended, each by its run in `runs`. `round` is the one that
 /// started them, `None` when they were asked for otherwise. A check with no
-/// run is as red as a failure.
+/// run is as red as a failure. `unasked` are those left to a person, who
+/// alone starts them: named and counted as not checked, and red for nobody.
 pub fn ending(
   checks : Array[@roll.Check],
   runs : Array[@roll.Run],
   round : @roll.Round?,
+  unasked~ : Array[@roll.Check] = [],
 ) -> Ending {
   let lines = []
   let good = []
@@ -62,6 +64,12 @@ pub fn ending(
     NotAllChecked
   } else {
     Green
+  }
+  for check in unasked {
+    if only_by_name(check) is Some(why) {
+      not_checked += 1
+      lines.push("\{check.name} not checked: \{why}")
+    }
   }
   let word = match result {
     Green => "green"

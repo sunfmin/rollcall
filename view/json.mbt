@@ -33,6 +33,7 @@ fn Entry::json(self : Entry) -> Json {
         None => "never_ran"
       },
     ),
+    "by_name": nullable(self.check.by_name, Json::string),
     "ran": Json::array(self.ran.map(run_json)),
     "could_run": Json::array(
       self.could_run.map(place => {

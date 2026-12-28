@@ -18,7 +18,8 @@ pub(all) struct Status {
 #derive(Eq, Debug)
 pub(all) struct Entry {
   check : @roll.Check
-  /// None when it never ran for these files.
+  /// None when it never ran for these files, and for a check only a person
+  /// starts `Skip` then.
   state : @rules.Kind?
   /// The newest run of each place for these files, places in order of name.
   ran : Array[@roll.Run]
@@ -76,9 +77,13 @@ pub fn status(
   let checks = project.checks.map(check => {
     let runs = by_check.get(check.name).unwrap_or([])
     let ran = newest_by_place(runs.filter(run => run.tree == Some(tree)))
-    let state = @rules.settle(
-      FixedArray::from_array(ran.map(run => kind_of(run.outcome))),
-    )
+    let state = match
+      @rules.settle(
+        FixedArray::from_array(ran.map(run => kind_of(run.outcome))),
+      ) {
+      None if check.by_name is Some(_) => Some(@rules.Kind::Skip)
+      state => state
+    }
     let (could_run, nowhere, never_asked) = match state {
       None | Some(Skip) => could_run(check, ran, places)
       Some(Pass | Fail) => ([], [], [])

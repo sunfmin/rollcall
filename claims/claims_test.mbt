@@ -9,9 +9,11 @@ fn check(name : String, covers : Array[String]) -> @roll.Check {
     needs: [],
     rounds: ["gate"],
     by_hand: None,
+    by_name: None,
     no_ci: None,
     limit: 60,
     alone: false,
+    beside: false,
     after: [],
     covers,
   }

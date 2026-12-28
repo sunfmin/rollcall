@@ -9,9 +9,11 @@ fn check(name : String, needs~ : Array[String] = []) -> @roll.Check {
     needs,
     rounds: ["gate"],
     by_hand: None,
+    by_name: None,
     no_ci: None,
     limit: 60,
     alone: false,
+    beside: false,
     after: [],
     covers: [],
   }
@@ -51,10 +53,30 @@ test "a failure says each thing that was wrong" {
     Failed("exit 75 without a line NOT CHECKED: <reason>"),
   )
   assert_eq(
-    of(PastLimit(leaves=["cc", "ld"])),
+    of(PastLimit(leaves=["cc", "ld"], prompts=[])),
     Failed("past its limit of 60 s, in cc, ld"),
   )
-  assert_eq(of(PastLimit(leaves=[])), Failed("past its limit of 60 s"))
+  // What a person was asked comes first: a reason is cut at its end.
+  assert_eq(
+    of(
+      PastLimit(leaves=["cc"], prompts=[
+        "Camera for Lantern", "Removable Volumes for sh",
+      ]),
+    ),
+    Failed(
+      "past its limit of 60 s; macOS was asking a person for Camera for Lantern, Removable Volumes for sh; in cc",
+    ),
+  )
+  assert_eq(
+    of(PastLimit(leaves=[], prompts=["Camera for Lantern"])),
+    Failed(
+      "past its limit of 60 s; macOS was asking a person for Camera for Lantern",
+    ),
+  )
+  assert_eq(
+    of(PastLimit(leaves=[], prompts=[])),
+    Failed("past its limit of 60 s"),
+  )
   assert_eq(of(NotStarted), Failed("it never started"))
 }
 
