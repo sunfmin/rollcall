@@ -1,0 +1,49 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/record"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "rollcall/roll",
+  "rollcall/wire",
+}
+
+// Values
+pub const REASON_LIMIT : Int32 = 200
+
+pub let ci_fields : String
+
+pub fn ci_runs(String) -> Array[CiRun]?
+
+pub fn clean(@roll.Run) -> @roll.Run
+
+pub fn read(String) -> Result[Document, Array[@wire.Fault]]
+
+pub fn reason_line(String) -> String
+
+pub fn run_json(@roll.Run) -> @json.Json
+
+pub fn run_of(String) -> @roll.Run?
+
+pub fn write(Document) -> @json.Json
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct CiRun {
+  id : String
+  workflow : String
+  state : String
+  ended : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Document {
+  project : String
+  runs : Array[@roll.Run]
+}
+
+// Type aliases
+
+// Traits

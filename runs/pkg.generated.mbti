@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/runs"
+
+import {
+  "rollcall/db",
+  "rollcall/record",
+  "rollcall/roll",
+}
+
+// Values
+pub fn keep(@db.Store, @record.Document) -> Int32 raise @db.StoreError
+
+pub fn known(@db.Store, String) -> Array[@roll.Run] raise @db.StoreError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,15 @@
+// The runs of every project, kept in this machine's store.
+// The store's driver, SQLite's C amalgamation, is native only.
+supported_targets = "+native"
+
+import {
+  "rollcall/db",
+  "rollcall/record",
+  "rollcall/roll",
+}
+
+import {
+  "rollcall/core",
+  "rollcall/scratch",
+  "moonbitlang/core/async",
+} for "test"

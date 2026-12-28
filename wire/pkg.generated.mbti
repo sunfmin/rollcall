@@ -1,0 +1,52 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/wire"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "rollcall/core",
+  "rollcall/help",
+}
+
+// Values
+pub const FAILED : Int32 = 10
+
+pub const NOT_CHECKED : Int32 = 75
+
+pub const UNCLAIMED : Int32 = 11
+
+// Errors
+
+// Types and methods
+pub struct Answer {
+  json : @json.Json
+  words : String
+  code : Int32
+}
+pub fn Answer::core(@core.Answer) -> Self
+pub fn Answer::new(@json.Json, words? : String, code? : Int32) -> Self
+pub fn Answer::refuse(Array[Fault]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Fault {
+  code : Refusal
+  message : String
+  fix : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Refusal {
+  BadFile
+  BadInput
+  UnknownKind
+  UnknownVersion
+  UnknownField
+  Unavailable
+}
+pub fn Refusal::all() -> Array[Self]
+pub fn Refusal::exit_code(Self) -> Int32
+pub impl @help.Table for Refusal
+
+// Type aliases
+
+// Traits

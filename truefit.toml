@@ -38,8 +38,7 @@ kept_until = "2027-01-31"
 name = "every-run-is-kept"
 source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:5"
 says = "Each machine keeps every run in a SQLite store of its own."
-kept = "the record is not built yet"
-kept_until = "2027-01-31"
+check = ["test every run is kept, one row for each start, and keeping it again changes nothing"]
 
 [[promise]]
 name = "older-pass-never-counts"

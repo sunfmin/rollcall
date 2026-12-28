@@ -1,0 +1,6 @@
+// The commands as data, pure: what the binary parsed, what it answers and
+// why it refuses. The store's own refusals are `core`'s.
+import {
+  "rollcall/core",
+  "rollcall/help",
+}
