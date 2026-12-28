@@ -79,6 +79,8 @@ test "a check beside the others starts at once, takes no job, and no alone one w
   // The `alone` one waits for the job, not for the one beside.
   assert_eq(next([speed], [long, units]), None)
   assert_eq(next([speed], [long]), Some("Speed"))
+  // While it runs no other job starts, however many are free.
+  assert_eq(@order.next([units], [speed], 4).map(check => check.name), None)
 }
 
 ///|

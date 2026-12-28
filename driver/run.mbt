@@ -126,8 +126,8 @@ const LOG_LIMIT : Int32 = 10
 
 ///|
 /// The permissions macOS asked a person for since the time `since`, or up to
-/// a minute before it. None on another system, and none when its log does not
-/// answer in `LOG_LIMIT` seconds.
+/// a minute before it, as far as its log answers in `LOG_LIMIT` seconds. None
+/// on another system.
 async fn prompts(
   since~ : Int64,
   root~ : String,
@@ -137,11 +137,8 @@ async fn prompts(
   let ask = "[ \"$(uname -s)\" = Darwin ] && log show --predicate 'subsystem == \"com.apple.TCC\"' --last \{minutes}m --info --style compact"
   with_tmp(tmp => {
     let log = "\{tmp}/log"
-    if shell(ask, root~, env~, limit=LOG_LIMIT, log~).stuck is Some(_) {
-      []
-    } else {
-      @verdict.prompts(@utf8.decode_lossy(@fs.read_binary(log)))
-    }
+    shell(ask, root~, env~, limit=LOG_LIMIT, log~) |> ignore
+    @verdict.prompts(@utf8.decode_lossy(@fs.read_binary(log)))
   })
 }
 

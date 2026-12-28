@@ -111,11 +111,7 @@ async fn run(
       let left = (check : @roll.Check) => {
         names.is_empty() && check.by_name is Some(_)
       }
-      let open = if missing || checks.any(left) {
-        here.unpassed(checks, @runs.known(store, project.name))
-      } else {
-        checks
-      }
+      let open = here.unpassed(checks, @runs.known(store, project.name))
       let passed = if missing { checks.length() - open.length() } else { 0 }
       let unasked = open.filter(left)
       let checks = (if missing { open } else { checks }).filter(check => {

@@ -34,9 +34,7 @@ fn program(line : StringView) -> StringView? {
 fn field(line : StringView, key : String) -> StringView? {
   guard line.find(key) is Some(at) else { return None }
   let rest = line[at + key.length():]
-  Some(rest.split_once(",").map_or(rest, pair => pair.0)).map(value => {
-    value.split_once("}").map_or(value, pair => pair.0)
-  })
+  Some(rest.find_by(c => c is (',' | '}')).map_or(rest, end => rest[:end]))
 }
 
 ///|

@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn may_start(beside~ : Bool, alone~ : Bool, running~ : Int32, with_alone~ : Bool, others~ : Bool, jobs~ : Int32) -> Bool
+pub fn may_start(alone~ : Bool, running~ : Int32, with_alone~ : Bool, others~ : Bool, jobs~ : Int32) -> Bool
 
 pub fn next(Array[@roll.Check], Array[@roll.Check], Int32) -> @roll.Check?
 
