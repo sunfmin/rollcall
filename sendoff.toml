@@ -1,0 +1,3 @@
+# How `sendoff` releases this tool: its gate runs these, and moon builds for arm64 alone.
+needs = ["docfit", "slimfit", "truefit"]
+archs = "arm64"
