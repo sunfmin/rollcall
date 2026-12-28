@@ -3,4 +3,8 @@
 import {
   "rollcall/core",
   "rollcall/help",
+  "moonbitlang/core/json",
 }
+
+// request.mbt is generated from the manual, as the generator writes it.
+formatter(ignore: [ "request.mbt" ])

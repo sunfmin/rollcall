@@ -74,7 +74,7 @@ pub const FAILED : Int32 = 10
 pub const UNCLAIMED : Int32 = 11
 
 ///|
-/// A check asked for by name was not checked.
+/// Nothing failed, and a check asked for outside a round was not checked.
 pub const NOT_CHECKED : Int32 = 75
 
 ///|

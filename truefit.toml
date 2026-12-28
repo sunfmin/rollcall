@@ -20,6 +20,36 @@ tests = "scripts/test-names.sh"
 # [contract]
 # standins = ["<directory>"]
 
+[[standin]]
+name = "gh"
+run = ["tests/standins/gh"]
+real = ["gh"]
+version = ["gh", "--version"]
+faults = ["no-login", "bad-option"]
+compare = ["exit", "stdout", "stderr"]
+normalise = [
+    # The real one adds how a program signs in, and a command's usage.
+    { pattern = '\nAlternatively, populate[^\n]*', replace = "" },
+    { pattern = '(unknown flag: [^\n]*)[\s\S]*', replace = "$1" },
+]
+
+[[standin.case]]
+name = "nobody-is-signed-in"
+fault = "no-login"
+args = ["run", "list", "--commit", "abc", "--limit", "100", "--json", "status"]
+env = { GH_CONFIG_DIR = "none", GH_TOKEN = "", GITHUB_TOKEN = "" }
+
+[[standin.case]]
+name = "download-with-nobody-signed-in"
+fault = "no-login"
+args = ["run", "download", "1", "--pattern", "rollcall*", "--dir", "out"]
+env = { GH_CONFIG_DIR = "none", GH_TOKEN = "", GITHUB_TOKEN = "" }
+
+[[standin.case]]
+name = "an-option-it-does-not-take"
+fault = "bad-option"
+args = ["run", "list", "--invalid-argument"]
+
 [[promise]]
 name = "not-checked-is-no-pass"
 source = "docs/adr/0001-three-results.md:5"
@@ -30,8 +60,7 @@ check = ["test nothing not checked is ever passed", "test a line NOT CHECKED out
 name = "missing-need-starts-nothing"
 source = "docs/adr/0001-three-results.md:6"
 says = "A check whose need is missing is never started."
-kept = "the runner is not built yet"
-kept_until = "2027-01-31"
+check = ["test a check whose need is missing is never started, a round keeps every run, and status answers for the commit"]
 
 [[promise]]
 name = "every-run-is-kept"

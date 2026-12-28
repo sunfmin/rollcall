@@ -1,0 +1,27 @@
+// The effect package: `handle` reads the project, git, GitHub and the
+// store, asks the pure packages what it means, and answers.
+// The store's driver, SQLite's C amalgamation, is native only.
+supported_targets = "+native"
+
+import {
+  "rollcall/claims",
+  "rollcall/core",
+  "rollcall/db",
+  "rollcall/driver",
+  "rollcall/github",
+  "rollcall/manifest",
+  "rollcall/order",
+  "rollcall/record",
+  "rollcall/roll",
+  "rollcall/runs",
+  "rollcall/service",
+  "rollcall/verdict",
+  "rollcall/view",
+  "rollcall/wire",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+}

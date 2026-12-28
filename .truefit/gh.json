@@ -1,0 +1,16 @@
+{
+  "by": "truefit 0.1.59",
+  "cases": {
+    "an-option-it-does-not-take": "agree",
+    "download-with-nobody-signed-in": "agree",
+    "nobody-is-signed-in": "agree"
+  },
+  "date": "2026-12-28",
+  "digest": "d5e25f1fb509276b74022897db1448eb5f7db2ab4eae06040db1e73444e8c82f",
+  "inputs": {
+    "tests/standins/gh": "511bbce0e41c34c90091650f80dea11afc4b9d08601c9adfdfd26d5801b997ed",
+    "truefit.toml [[standin]]": "9db54c65b34902f05892f0907a7de48b4b1f00ed817fcfabb29afccf77099dd6"
+  },
+  "target": null,
+  "version": "gh version 2.108.0 (2026-12-16)"
+}

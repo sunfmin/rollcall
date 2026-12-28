@@ -1,0 +1,17 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/commands"
+
+import {
+  "rollcall/wire",
+}
+
+// Values
+pub async fn handle(@wire.Request, db~ : String) -> @wire.Answer
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

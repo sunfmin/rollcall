@@ -1,0 +1,43 @@
+#!/bin/sh
+# GitHub's workflow runs as `gh` shows them, with no network and no login.
+# $GH_WORLD holds runs.json, the answer of `gh run list --json`, and
+# artifacts/<run>/<artifact>/, the files of each artifact.
+# TRUEFIT_FAULT: no-login, nobody is signed in; bad-option, answered by the
+# option itself.
+if [ "$1" != run ] || { [ "$2" != list ] && [ "$2" != download ]; }; then
+    echo "unknown command \"$*\" for \"gh\"" >&2
+    exit 1
+fi
+command=$2
+id=
+dir=.
+shift 2
+while [ $# -gt 0 ]; do
+    case $1 in
+    --commit | --limit | --json | --pattern) shift ;;
+    --dir) dir=$2 && shift ;;
+    -*) echo "unknown flag: $1" >&2 && exit 1 ;;
+    *) id=$1 ;;
+    esac
+    shift
+done
+if [ "$TRUEFIT_FAULT" = no-login ]; then
+    echo "To get started with GitHub CLI, please run:  gh auth login" >&2
+    exit 4
+fi
+if [ "$command" = list ]; then
+    cat "$GH_WORLD/runs.json"
+    exit
+fi
+artifacts=$GH_WORLD/artifacts/$id
+if [ ! -d "$artifacts" ]; then
+    echo "no valid artifacts found to download" >&2
+    exit 1
+fi
+for artifact in "$artifacts"/rollcall*; do
+    if [ ! -d "$artifact" ]; then
+        echo "no artifact matches any of the names or patterns provided" >&2
+        exit 1
+    fi
+    cp -R "$artifact" "$dir/"
+done

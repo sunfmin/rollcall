@@ -1,5 +1,3 @@
-// tide-cli skeleton 58, 945668482b091540: tide-cli upgrade rewrites this file while the hash matches the rest of it; delete this line to keep your edits.
-
 ///|
 /// The binary built for native: the path of its executable.
 async fn binary() -> String {
@@ -217,30 +215,34 @@ async test "a store that cannot be opened is refused bad_store; a cursor not han
 }
 
 ///|
-/// The core's `Request`, as committed: generated from the manual, whose one
+/// The `Request`, as committed: generated from the manual, whose one
 /// writer is the test below.
-let request_path : String = "core/request.mbt"
+let request_path : String = "wire/request.mbt"
 
 ///|
-/// The command that writes `core/request.mbt` again from the manual.
+/// The command that writes `wire/request.mbt` again from the manual.
 let rewrite : String = "ROLLCALL_REQUEST=write moon test --target native -p rollcall/cmd/main"
 
 ///|
-async test "core/request.mbt is what the manual generates" {
+async test "wire/request.mbt is what the manual generates" {
   let generated = manual().request_source(rewrite~)
   if @env.get_env_var("ROLLCALL_REQUEST") == Some("write") {
     @fs.write_text(request_path, generated)
   }
-  // The skeleton's header, while it heads the file, is the skeleton's own
-  // line, not the manual's.
-  let committed = @fs.read_text(request_path)
-  let committed = match committed.split_once("\n\n") {
-    Some((first, rest)) if first.has_prefix("// tide-cli skeleton ") &&
-      !first.contains("\n") => rest.to_owned()
-    _ => committed
-  }
   assert_true(
-    committed == generated,
+    @fs.read_text(request_path) == generated,
     msg="\{request_path} is not what the manual generates: run `\{rewrite}`",
   )
+}
+
+///|
+test "the manual's rollcall.toml is one the tool reads" {
+  guard file.split("```toml\n").collect() is [_, example] &&
+    example.split_once("```") is Some((example, _)) else {
+    fail(file)
+  }
+  match @manifest.parse(example.to_owned()) {
+    Ok(project) => assert_eq(project.name, "lantern")
+    Err(faults) => fail(faults.map(fault => fault.what).join("\n"))
+  }
 }

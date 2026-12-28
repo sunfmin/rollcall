@@ -28,6 +28,11 @@ pub fn Answer::new(@json.Json, words? : String, code? : Int32) -> Self
 pub fn Answer::refuse(Array[Fault]) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) enum DbVerb {
+  Export
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct Fault {
   code : Refusal
   message : String
@@ -46,6 +51,23 @@ pub(all) enum Refusal {
 pub fn Refusal::all() -> Array[Self]
 pub fn Refusal::exit_code(Self) -> Int32
 pub impl @help.Table for Refusal
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Request {
+  Run(check~ : String?, also~ : Array[String], category~ : String?, round~ : String?, missing~ : Bool)
+  Check
+  Status(commit~ : String?)
+  List
+  Times(check~ : String?)
+  Fetch(commit~ : String?)
+  Export(round~ : String?)
+  Import(document~ : String)
+  Doctor
+  Changes(since~ : String?)
+  Db(DbVerb)
+}
+pub impl @json.FromJson for Request
+pub impl @json.ToJson for Request
 
 // Type aliases
 
