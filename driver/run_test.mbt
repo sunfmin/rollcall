@@ -121,30 +121,52 @@ async test "at its limit a check ends with its whole tree, and only the log hold
 }
 
 ///|
-async test "what a check left behind in a session of its own ends with it" {
+async test "what a check left behind in sessions of their own ends with it" {
   @scratch.with_dir("left", dir => {
-    // Each leaves its parent, which ends, and the shell's session. The first
-    // is followed doing so. The second is too quick for that, and is known by
-    // its environment, which macOS shows for a program not its own.
-    let source =
-      #|#include <unistd.h>
-      #|int main(void) {
-      #|  if (fork()) return 0;
-      #|  setsid();
-      #|  if (fork()) return 0;
-      #|  sleep(303);
-      #|}
-    @fs.write_text("\{dir}/quick.c", source)
+    // Each forks and ends at once, as a daemon does: too quick to be found by
+    // looking now and then. macOS hides the environment of its own perl.
     let script =
-      #|cc -o quick quick.c
       #|exec 9>held
-      #|perl -MPOSIX -e 'fork and exit; POSIX::setsid(); fork and select(undef, undef, undef, 0.2), exit; sleep 304'
-      #|./quick
-      #|sleep 0.4
+      #|for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      #|  perl -MPOSIX -e 'fork and exit; POSIX::setsid(); sleep 303'
+      #|done
       #|echo done
     let ran = ran(dir, check(script))
     assert_eq(ran.did, Exited(code=0, lines=["done"]))
     assert_false(held("\{dir}/held"))
+  })
+}
+
+///|
+async test "what another process started for a check ends with it" {
+  @scratch.with_dir("for", dir => {
+    // As launchd starts an app: no child of the check, but with its TMPDIR.
+    @fs.write_text(
+      "\{dir}/app.c",
+      "#include <unistd.h>\nint main(void) { sleep(5); }\n",
+    )
+    ignore(@process.run("cc", ["-o", "app", "app.c"], cwd=dir))
+    let script =
+      #|echo "$TMPDIR" > tmp.new && mv tmp.new tmp
+      #|until [ -e started ]; do sleep 0.02; done
+    @async.with_task_group(group => {
+      let check = group.spawn(() => ran(dir, check(script)))
+      while !@fs.exists("\{dir}/tmp") {
+        @async.sleep(10)
+      }
+      let tmp = @fs.read_text("\{dir}/tmp").trim().to_owned()
+      let app = @process.spawn(
+        group,
+        "\{dir}/app",
+        [],
+        extra_env={ "TMPDIR": tmp },
+        accepted_exit_code=_ => true,
+      )
+      @fs.write_text("\{dir}/started", "")
+      assert_eq(check.wait().did, Exited(code=0, lines=[]))
+      // It would have ended by itself with 0.
+      assert_not_eq(app.wait(), 0)
+    })
   })
 }
 

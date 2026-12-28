@@ -76,6 +76,8 @@ async test "the hash of the tested files is the tree of the commit that holds th
 async test "a file changed right after it was staged, its size the same, is seen" {
   @scratch.with_dir("racy", dir => {
     ignore(git(dir, ["init", "--quiet"]))
+    // Nor may the time the file system itself keeps give it away.
+    ignore(git(dir, ["config", "core.trustctime", "false"]))
     @fs.write_text("\{dir}/a", "one\n")
     ignore(git(dir, ["add", "a"]))
     let one = @driver.tested_tree(dir)
