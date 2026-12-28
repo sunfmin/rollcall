@@ -60,3 +60,4 @@ source = "docs/adr/0003-one-file-names-every-check.md:6"
 says = "A missing fact refuses the file, and a refusal names every fault at once."
 check = ["test every fault of a file is named at once by its line, a missing fact refuses the file"]
 why = "\"at once\" means in one answer: the file is read by one pure function, and nothing runs beside it"
+why_forever = true
