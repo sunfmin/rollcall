@@ -1,0 +1,80 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/view"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+  "rollcall/roll",
+  "rollcall/rules",
+}
+
+// Values
+pub fn status(@roll.Project, Array[@roll.Run], commit~ : String, tree~ : String, history~ : Array[(String, String)]) -> Status
+
+pub fn times(@roll.Project, Array[@roll.Run], check? : String) -> Times
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Entry {
+  check : @roll.Check
+  state : @rules.Kind?
+  ran : Array[@roll.Run]
+  could_run : Array[Place]
+  nowhere : Array[String]
+  last_passed : LastPassed?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LastPassed {
+  run : @roll.Run
+  commit : String
+  commits_ago : Int32
+  exact : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Place {
+  name : String
+  lacks : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Slower {
+  now : Double
+  before : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Status {
+  project : String
+  commit : String
+  tree : String
+  counts : @rules.Counts
+  checks : Array[Entry]
+}
+pub fn Status::words(Self) -> String
+pub impl @json.ToJson for Status
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Time {
+  check : String
+  place : String
+  passes : Int32
+  median : Double
+  median_cpu : Double
+  last : Array[@roll.Run]
+  slower : Slower?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Times {
+  checks : Array[Time]
+}
+pub fn Times::words(Self) -> String
+pub impl @json.ToJson for Times
+
+// Type aliases
+
+// Traits

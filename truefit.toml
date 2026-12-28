@@ -24,8 +24,7 @@ tests = "scripts/test-names.sh"
 name = "not-checked-is-no-pass"
 source = "docs/adr/0001-three-results.md:5"
 says = "Not checked is never shown or counted as a pass."
-kept = "the verdict is not built yet"
-kept_until = "2027-01-31"
+check = ["test nothing not checked is ever passed", "test a line NOT CHECKED outweighs exit 0 and all its evidence, never a failure", "test the four counts add up to the checks"]
 
 [[promise]]
 name = "missing-need-starts-nothing"
@@ -44,15 +43,13 @@ check = ["test every run is kept, one row for each start, and keeping it again c
 name = "older-pass-never-counts"
 source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:8"
 says = "An older pass is shown as older and never counted."
-kept = "the status view is not built yet"
-kept_until = "2027-01-31"
+check = ["test an older pass is shown as older and never counted", "test only runs of the same files count"]
 
 [[promise]]
 name = "times-of-one-place"
 source = "docs/adr/0002-a-pass-counts-for-the-same-files.md:12"
 says = "Times of two places are never compared, and only passes count for times."
-kept = "times are not shown yet"
-kept_until = "2027-01-31"
+check = ["test times of two places are never compared, and only passes count for times"]
 
 [[promise]]
 name = "faults-named-at-once"

@@ -1,0 +1,7 @@
+// The answers "what ran for this commit" and "how long does it take", pure:
+// no I/O. What decides is in `rules`, proved; the caller reads the runs, the
+// tree and the order of commits.
+import {
+  "rollcall/roll",
+  "rollcall/rules",
+}
