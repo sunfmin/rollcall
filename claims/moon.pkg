@@ -1,0 +1,6 @@
+// Which tests no check claims, and which claims match nothing, pure: no I/O.
+// Every function takes texts or arrays, which `moon prove` reads none of: its
+// rules are held by tests.
+import {
+  "rollcall/roll",
+}

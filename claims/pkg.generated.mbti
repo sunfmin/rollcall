@@ -1,0 +1,45 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/claims"
+
+import {
+  "moonbitlang/core/debug",
+  "rollcall/roll",
+}
+
+// Values
+pub fn judge(Array[File], @roll.Project) -> Findings
+
+pub fn reads(String) -> Bool
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Claim {
+  check : String?
+  glob : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct File {
+  path : String
+  holds : Holds
+}
+pub fn File::new(String, String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Findings {
+  unclaimed : Array[String]
+  idle : Array[Claim]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Holds {
+  Nothing
+  Tests
+  Targets(Array[String])
+}
+
+// Type aliases
+
+// Traits

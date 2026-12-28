@@ -15,3 +15,6 @@ needs = ["program:slimfit", "program:truefit", "program:docfit"]
 rounds = ["gate"]
 no-ci = "the repository has no CI of its own, only its release"
 covers = ["*/*_test.mbt", "*/*/*_wbtest.mbt", "scratch/*_wbtest.mbt"]
+
+[left-out]
+"scripts/test-names.sh" = "no test: it lists the names of the tests"
