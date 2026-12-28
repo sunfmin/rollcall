@@ -1,0 +1,6 @@
+// What rollcall.toml says, read into the project's checks, pure: no I/O.
+// Its one public function takes a text and answers arrays and maps, which
+// `moon prove` reads none of: its rules are held by tests.
+import {
+  "rollcall/roll",
+}

@@ -1,0 +1,24 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/manifest"
+
+import {
+  "moonbitlang/core/debug",
+  "rollcall/roll",
+}
+
+// Values
+pub fn parse(String) -> Result[@roll.Project, Array[Fault]]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Fault {
+  line : Int32
+  what : String
+  fix : String
+}
+
+// Type aliases
+
+// Traits
