@@ -1,0 +1,10 @@
+{
+  "tree": "c6b1221608fe1171f053f8344844a97fbd77ad46+d1fba762150c532c",
+  "lines": 149,
+  "serves": "A project with a long suite, checks that take over the screen and permission prompts can use rollcall for its gates",
+  "considered": "Two concurrent rollcall calls in the gate, one key for by-hand and by-name, and a manual log lookup in the project's documents",
+  "reviewer": "a20eccf601440f7fa",
+  "author": "ab018a4f134e6330c",
+  "cut": "may_start without beside, one cut in field; keep by-hand and by-name both",
+  "answer": "Both made; the needless status condition and the discarding of a partial log went too"
+}

@@ -1,0 +1,22 @@
+{
+  "tree": "c6b1221608fe1171f053f8344844a97fbd77ad46+d1fba762150c532c",
+  "picker": "ad47c3175db609ec0",
+  "author": "ab018a4f134e6330c",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "commands/run.mbt:115:23: replace missing with true in run [m-db1c38f2fad672df]",
+        "why": "decides whether a category run claims checks were left out when it reran them; one end-to-end test covers it",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "manifest/manifest.mbt:418:27: replace && with || in refuse_placing [m-f706e8601789dae8]",
+        "why": "stops a second no-ci fault on a by-name check wrongly placed in a local round",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 195
+}
