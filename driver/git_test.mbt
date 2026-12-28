@@ -19,12 +19,13 @@ async fn git(dir : String, args : Array[String]) -> String {
 }
 
 ///|
-/// Every file under `.git` with its size and time.
+/// Every file under `.git` with its size, and its time unless it is an object:
+/// git renews the time of one it has when it is given the same content again.
 async fn inside(dir : String) -> String {
   @process.run(
     "/bin/sh",
     [
-      "-c", "find .git -type f -exec ls -lT {} + 2>/dev/null || find .git -type f -exec ls -l --full-time {} +",
+      "-c", "find .git/objects -type f -exec wc -c {} +; find .git -name objects -prune -o -type f -exec ls -lT {} + 2>/dev/null || find .git -name objects -prune -o -type f -exec ls -l --full-time {} +",
     ],
     cwd=dir,
     stdout=Collect,

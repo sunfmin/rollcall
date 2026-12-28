@@ -70,8 +70,9 @@ pub fn Files::differ(self : Files, other : Files) -> Array[String] {
 
 ///|
 /// The files as they are now: changes not committed and files not tracked are
-/// among them, ignored files are not. The repository is not touched: the
-/// index is a copy, and new objects go to a directory that is removed.
+/// among them, ignored files are not. Nothing in the repository
+/// changes but the times of objects git already has: the index is a copy, and
+/// new objects go to a directory that is removed.
 pub async fn tested(root : String) -> Files {
   indexed(root, ["add", "--all", "--", ":/"])
 }
