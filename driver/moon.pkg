@@ -1,0 +1,22 @@
+// What touches the machine: starts a check and ends all it started, asks
+// whether a need is there, and reads git. Unix only; on Windows it refuses.
+supported_targets = "+native"
+
+import {
+  "rollcall/roll",
+  "rollcall/verdict",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+}
+
+import {
+  "rollcall/scratch",
+  "moonbitlang/core/debug",
+} for "test"
+
+options(
+  "native-stub": [ "process.c", "window.c" ],
+)

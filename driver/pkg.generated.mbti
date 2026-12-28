@@ -1,0 +1,51 @@
+// Generated file, DON'T EDIT IT
+package "rollcall/driver"
+
+import {
+  "moonbitlang/core/debug",
+  "rollcall/roll",
+  "rollcall/verdict",
+}
+
+// Values
+pub const PROBE_LIMIT : Int32 = 10
+
+pub async fn commits(String, String, most~ : Int32) -> Array[Commit]
+
+pub async fn machine() -> (String, String)
+
+pub async fn run(@roll.Check, needs~ : Array[@roll.Need], root~ : String, env~ : Map[String, String], log~ : String) -> Ran
+
+pub async fn tested_tree(String) -> String
+
+pub async fn tracked(String, holding? : String) -> Array[String]
+
+pub async fn[T] with_tmp(async (String) -> T) -> T
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Failed {
+  Failed(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Commit {
+  hash : String
+  tree : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Ran {
+  needs : Map[String, Bool]
+  silent : Array[String]
+  did : @verdict.Did
+  at : Int64
+  seconds : Double
+  cpu_seconds : Double
+  busy : Double
+}
+
+// Type aliases
+
+// Traits
