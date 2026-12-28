@@ -3,6 +3,21 @@
 const WIDTH : Int32 = 100
 
 ///|
+/// How many of a list of files are named.
+const NAMED : Int32 = 5
+
+///|
+/// The first few of `names`, and how many more there are.
+pub fn named(names : Array[String]) -> String {
+  let first = names.iter().take(NAMED).join(", ")
+  if names.length() > NAMED {
+    "\{first} and \{names.length() - NAMED} more"
+  } else {
+    first
+  }
+}
+
+///|
 /// What to run for the checks with no pass for these files.
 fn Status::next(self : Status) -> String? {
   if self.counts.passed == self.checks.length() {
@@ -21,6 +36,14 @@ pub fn Status::words(self : Status) -> String {
   let lines = [
     "\{self.project} \{commit}, \{self.checks.length()} checks: \{passed} passed, \{failed} failed, \{not_checked} not checked, \{never_ran} never ran",
   ]
+  match self.changed {
+    [] => ()
+    [name] => lines.push("1 working file differs from the commit: \{name}")
+    names =>
+      lines.push(
+        "\{names.length()} working files differ from the commit: \{named(names)}",
+      )
+  }
   if !self.checks.is_empty() {
     lines.push("")
   }

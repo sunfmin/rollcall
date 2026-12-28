@@ -31,6 +31,16 @@ pub fn parse(text : String) -> Result[@roll.Project, Array[Fault]] {
   let round_tables = file.inners("round")
   let check_tables = file.inners("check")
   let left_out = file.reasons("left-out")
+  let written = file.reasons("written")
+  for glob in written.keys() {
+    if @claims.matches(glob, "rollcall.toml") {
+      file.refuse(
+        file.line_of("written"),
+        "`written` holds \"\{glob}\", which takes rollcall.toml itself out of the files tested",
+        "name only the files the checks write",
+      )
+    }
+  }
   file.close()
   let names = check_tables.map(check => check.own_name())
   let rounds = round_tables.map(round => read_round(round, needs, names))
@@ -66,7 +76,18 @@ pub fn parse(text : String) -> Result[@roll.Project, Array[Fault]] {
     rounds,
     checks,
     left_out,
+    written,
   })
+}
+
+///|
+/// The paths and globs `[written]` declares in the text of a rollcall.toml,
+/// whatever else is wrong with it: an old commit's was written for an older
+/// `rollcall`.
+pub fn written(text : String) -> Array[String] {
+  let (table, faults) = toml(text)
+  let file = Section::{ name: "", line: 1, table, faults, asked: [], }
+  file.reasons("written").keys().collect()
 }
 
 ///|

@@ -5,6 +5,9 @@ pub(all) struct Status {
   project : String
   commit : String
   tree : String
+  /// The files that are not as the commit has them. Empty when the status is
+  /// the commit's own.
+  changed : Array[String]
   counts : @rules.Counts
   /// Every check, in the project's order.
   checks : Array[Entry]
@@ -50,12 +53,14 @@ pub(all) struct LastPassed {
 ///|
 /// What ran for the files `tree`, those of `commit`. `history` is each commit
 /// with its tree, `commit` first and then what came before it, newest first.
+/// `changed` are the files of `tree` that are not as `commit` has them.
 pub fn status(
   project : @roll.Project,
   runs : Array[@roll.Run],
   commit~ : String,
   tree~ : String,
   history~ : Array[(String, String)],
+  changed~ : Array[String] = [],
 ) -> Status {
   let places = places(runs)
   let by_check : Map[String, Array[@roll.Run]] = Map([])
@@ -81,7 +86,7 @@ pub fn status(
   let counts = @rules.tally(
     FixedArray::from_array(checks.map(entry => entry.state)),
   )
-  { project: project.name, commit, tree, counts, checks, }
+  { project: project.name, commit, tree, changed, counts, checks, }
 }
 
 ///|

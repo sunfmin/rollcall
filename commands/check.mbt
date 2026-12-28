@@ -25,12 +25,13 @@ async fn check() -> @wire.Answer {
     fix: "name it under `covers` of the check that runs it, or under `[left-out]` with the reason",
   })
   for claim in judged.idle {
-    let home = match claim.check {
-      Some(check) => "`covers` of the check `\{check}`"
-      None => "`[left-out]`"
+    let (home, what) = match claim.home {
+      Covers(check) => ("`covers` of the check `\{check}`", "test")
+      LeftOut => ("`[left-out]`", "test")
+      Written => ("`[written]`", "tracked file")
     }
     findings.push({
-      finding: "`\{claim.glob}` in \{home} matches no test",
+      finding: "`\{claim.glob}` in \{home} matches no \{what}",
       fix: "correct it, or take it out",
     })
   }

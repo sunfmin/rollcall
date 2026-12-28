@@ -2,5 +2,6 @@
 // Its one public function takes a text and answers arrays and maps, which
 // `moon prove` reads none of: its rules are held by tests.
 import {
+  "rollcall/claims",
   "rollcall/roll",
 }

@@ -257,7 +257,12 @@ async test "a run during which the files changed is kept and counts for no commi
   with_project(file, async fn(project) {
     let (code, _, err) = project.call(["run", "Units"])
     assert_eq(code, 0)
-    assert_true(err.contains("the files changed while it ran"), msg=err)
+    assert_true(
+      err.contains(
+        "files changed while it ran, so it counts for no commit: made",
+      ),
+      msg=err,
+    )
     assert_eq(project.states()[0], ("Units", "never_ran"))
     assert_true(project.call(["export"]).1.contains("\"tree\":null"))
   })
@@ -412,5 +417,95 @@ async test "run --missing exits 75 when nothing can start here, and 0 once every
       (code, out),
       (0, "green\nleft out: 2 passed for these files before\n"),
     )
+  })
+}
+
+///|
+/// Two checks of one round, the second of which writes a tracked file.
+let writing : String =
+  #|project = "lantern"
+  #|categories = ["Core"]
+  #|limit = 20
+  #|
+  #|[round.gate]
+  #|jobs = 1
+  #|
+  #|[check.Units]
+  #|category = "Core"
+  #|protects = "the parser"
+  #|run = "true"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = ["gate"]
+  #|
+  #|[check.Shades]
+  #|category = "Core"
+  #|protects = "the table of shades"
+  #|run = "for n in 1 2 3 4 5 6 7; do date +%s%N$$ > shades/$n.txt; done"
+  #|evidence = "exit"
+  #|needs = []
+  #|rounds = ["gate"]
+
+///|
+async fn with_shades(file : String, body : async (Scratch) -> Unit) -> Unit {
+  with_project(file, async fn(project) {
+    let script = "mkdir shades; for n in 1 2 3 4 5 6 7; do echo old > shades/$n.txt; done; git add -A; git -c user.name=t -c user.email=t@example.com commit -qm shades"
+    sh(script, cwd=project.root) |> ignore
+    body(project)
+  })
+}
+
+///|
+async test "a file declared as written takes no pass away, and one not declared is named with its fix" {
+  let passed = [("Units", "passed"), ("Shades", "passed")]
+  let never = [("Units", "never_ran"), ("Shades", "never_ran")]
+  let declared = writing +
+    "\n\n[written]\n\"shades/*.txt\" = \"Shades writes the time into them\"\n"
+  with_shades(declared, async fn(project) {
+    let (code, out, _) = project.call(["run", "--round", "gate"])
+    assert_eq((code, out), (0, "gate: green, 2 passed\n"))
+    assert_true(
+      sh("git status --short", cwd=project.root).contains("shades/1.txt"),
+    )
+    assert_eq(project.states(), passed)
+    assert_eq(project.states(args=["HEAD"]), passed)
+    assert_false(project.call(["status"]).1.contains("differ"))
+    // The new content committed keeps them, and any other file does not.
+    let commit = "git add -A; git -c user.name=t -c user.email=t@example.com commit -qm"
+    sh("\{commit} times", cwd=project.root) |> ignore
+    assert_eq(project.states(args=["HEAD"]), passed)
+    sh("echo new > lamp.txt; \{commit} lamp", cwd=project.root) |> ignore
+    assert_eq(project.states(args=["HEAD"]), never)
+    let words = project.call(["status"]).1
+    assert_true(words.contains("last passed 1 commit ago, on"), msg=words)
+    assert_eq(project.call(["check"]).0, 0)
+    @fs.write_text(
+      "\{project.root}/rollcall.toml",
+      declared + "\"tints/*\" = \"gone\"\n",
+    )
+    let (code, out, _) = project.call(["check"])
+    assert_eq(code, 11)
+    assert_true(out.contains("`tints/*` in `[written]`"), msg=out)
+  })
+  with_shades(writing, async fn(project) {
+    let (code, out, err) = project.call(["run", "--round", "gate"])
+    assert_eq(code, 0)
+    let names = "shades/1.txt, shades/2.txt, shades/3.txt, shades/4.txt, shades/5.txt and 2 more"
+    assert_true(
+      out.contains("counts for no commit: Shades") &&
+      out.contains(names) &&
+      out.contains("[written]"),
+      msg=out,
+    )
+    assert_true(err.contains(names), msg=err)
+    assert_eq(project.states(), never)
+    assert_eq(project.states(args=["HEAD"]), [
+      ("Units", "passed"),
+      ("Shades", "never_ran"),
+    ])
+    let words = project.call(["status"]).1
+    let second = words.split("\n").collect()[1].to_owned()
+    assert_eq(second, "7 working files differ from the commit: \{names}")
+    assert_true(words.contains("next: rollcall run --missing"), msg=words)
   })
 }

@@ -27,6 +27,7 @@ fn project(checks : Array[@roll.Check]) -> @roll.Project {
     rounds: [],
     checks,
     left_out: {},
+    written: {},
   }
 }
 
@@ -306,6 +307,10 @@ test "the status in JSON" {
       #| "project": "shop",
       #| "commit": "c0",
       #| "tree": "t0",
+      #| "changed": {
+      #|  "count": 0,
+      #|  "first": []
+      #| },
       #| "counts": {
       #|  "checks": 3,
       #|  "passed": 0,
@@ -428,4 +433,37 @@ test "a long line of passed checks is broken under itself" {
   for name in names {
     assert_true(words.contains("\{name} 1.0"))
   }
+}
+
+///|
+test "a status says in its second line which working files differ from the commit" {
+  let status = (changed : Array[String]) => {
+    @view.status(
+      project([check("Core")]),
+      [],
+      commit="c0",
+      tree="new",
+      history~,
+      changed~,
+    )
+  }
+  let second = (changed : Array[String]) => {
+    status(changed).words().split("\n").collect()[1].to_owned()
+  }
+  assert_eq(second([]), "")
+  assert_eq(second(["a"]), "1 working file differs from the commit: a")
+  let six = ["a", "b", "c", "d", "e", "f"]
+  assert_eq(
+    second(six[:5].to_owned()),
+    "5 working files differ from the commit: a, b, c, d, e",
+  )
+  assert_eq(
+    second(six),
+    "6 working files differ from the commit: a, b, c, d, e and 1 more",
+  )
+  assert_true(status(six).words().contains("next: rollcall run --missing"))
+  guard ToJson::to_json(status(six)) is { "changed": changed, .. } else {
+    fail("no `changed`")
+  }
+  assert_eq(changed, { "count": 6, "first": ["a", "b", "c", "d", "e"] })
 }

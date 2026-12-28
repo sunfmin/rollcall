@@ -173,18 +173,21 @@ fn usage(message : String, command : String) -> Error {
 ///|
 async fn status(db : String, commit : String?) -> @wire.Answer {
   let project = project()
-  let history = @driver.commits(".", commit.unwrap_or("HEAD"), most=1000)
-  let tree = if commit is None {
-    @driver.tested_tree(".")
-  } else {
-    history[0].tree
-  }
+  let history = @driver.commits(
+    ".",
+    commit.unwrap_or("HEAD"),
+    most=1000,
+    written=!project.written.is_empty(),
+  )
+  let held = @driver.committed(".", history[0].hash)
+  let files = if commit is None { @driver.tested(".") } else { held }
   let status = @view.status(
     project,
     stored(db, project.name),
     commit=history[0].hash,
-    tree~,
+    tree=files.tree,
     history=history.map(commit => (commit.hash, commit.tree)),
+    changed=files.differ(held),
   )
   @wire.Answer::new(ToJson::to_json(status), words=status.words())
 }

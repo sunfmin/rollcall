@@ -1,10 +1,19 @@
 ///|
+/// Where the project's file holds a glob.
+#derive(Eq, Debug)
+pub(all) enum Home {
+  /// `covers` of the check so named.
+  Covers(String)
+  LeftOut
+  Written
+}
+
+///|
 /// A glob of the project's file. `*` and `?` stay in one directory, `**`
 /// crosses them; every other character is itself.
 #derive(Eq, Debug)
 pub(all) struct Claim {
-  /// The check whose `covers` holds it. None for `left-out`.
-  check : String?
+  home : Home
   glob : String
 }
 
@@ -35,11 +44,11 @@ pub fn judge(files : Array[File], project : @roll.Project) -> Findings {
   let claims : Array[Claim] = []
   for check in project.checks {
     for glob in check.covers {
-      claims.push({ check: Some(check.name), glob, })
+      claims.push({ home: Covers(check.name), glob, })
     }
   }
   for glob in project.left_out.keys() {
-    claims.push({ check: None, glob, })
+    claims.push({ home: LeftOut, glob, })
   }
   fn claimed(test_ : Test) -> Bool {
     claims.any(claim => test_.called.any(name => matches(claim.glob, name)))
@@ -50,9 +59,16 @@ pub fn judge(files : Array[File], project : @roll.Project) -> Findings {
     !tests.any(one => one.called.any(name => matches(claim.glob, name)))
   }
 
+  // A written file is no test: only a path makes such an entry good.
+  let written = []
+  for glob in project.written.keys() {
+    if !files.any(file => matches(glob, file.path)) {
+      written.push(Claim::{ home: Written, glob, })
+    }
+  }
   {
     unclaimed: tests.filter(one => !claimed(one)).map(one => one.name),
-    idle: claims.filter(idle),
+    idle: [..claims.filter(idle), ..written],
   }
 }
 
@@ -125,7 +141,9 @@ fn crate_of(dir : String, crates : Array[String]) -> String {
 }
 
 ///|
-fn matches(glob : StringView, text : StringView) -> Bool {
+/// Whether `text` is what `glob` names: `*` and `?` stay in a directory, `**`
+/// does not, and any other character is itself.
+pub fn matches(glob : StringView, text : StringView) -> Bool {
   match glob {
     [] => text.is_empty()
     [.. "**/", .. rest] =>

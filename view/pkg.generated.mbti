@@ -9,7 +9,9 @@ import {
 }
 
 // Values
-pub fn status(@roll.Project, Array[@roll.Run], commit~ : String, tree~ : String, history~ : Array[(String, String)]) -> Status
+pub fn named(Array[String]) -> String
+
+pub fn status(@roll.Project, Array[@roll.Run], commit~ : String, tree~ : String, history~ : Array[(String, String)], changed? : Array[String]) -> Status
 
 pub fn times(@roll.Project, Array[@roll.Run], check? : String) -> Times
 
@@ -51,6 +53,7 @@ pub(all) struct Status {
   project : String
   commit : String
   tree : String
+  changed : Array[String]
   counts : @rules.Counts
   checks : Array[Entry]
 }

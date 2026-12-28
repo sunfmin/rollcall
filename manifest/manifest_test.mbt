@@ -86,6 +86,7 @@ test "a whole file is read into the project" {
   assert_eq(project.categories, ["Dough", "Oven"])
   assert_eq(project.env, { "CACHE": "{shared}/cache" })
   assert_eq(project.left_out, { "test-smell": "by hand: it takes a nose" })
+  assert_eq(project.written, {})
   assert_eq(project.rounds, [
     {
       name: "fast",
@@ -377,5 +378,19 @@ test "a check whose needs or rounds are refused brings no fault on its round" {
   ])
   assert_eq(spoiled("rounds = [\"fast\", \"cloud\"]", "rounds = 3"), [
     "`rounds` of `check.Knead` is not a list of texts",
+  ])
+}
+
+///|
+test "written names files the checks write, and never the file itself" {
+  let text = kitchen + "\n\n[written]\n\"out/*.txt\" = \"the time of day\"\n"
+  guard @manifest.parse(text) is Ok(project) else { fail("refused") }
+  assert_eq(project.written, { "out/*.txt": "the time of day" })
+  assert_eq(@manifest.written(text), ["out/*.txt"])
+  assert_eq(@manifest.written("nonsense\n" + text), ["out/*.txt"])
+  assert_eq(@manifest.written(kitchen), [])
+  let all = faults(kitchen + "\n\n[written]\n\"**\" = \"all\"\n")
+  assert_eq(all.map(fault => fault.1), [
+    "`written` holds \"**\", which takes rollcall.toml itself out of the files tested",
   ])
 }

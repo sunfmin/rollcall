@@ -9,6 +9,8 @@ import {
 // Values
 pub fn parse(String) -> Result[@roll.Project, Array[Fault]]
 
+pub fn written(String) -> Array[String]
+
 // Errors
 
 // Types and methods

@@ -68,6 +68,9 @@ pub(all) struct Project {
   checks : Array[Check]
   /// Tests no check covers, each with its reason.
   left_out : Map[String, String]
+  /// Files the checks write, by path or glob, each with why its content is no
+  /// input of any check. They are no part of the files tested.
+  written : Map[String, String]
 }
 
 ///|

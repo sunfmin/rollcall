@@ -5,6 +5,10 @@ pub impl ToJson for Status with fn to_json(self) {
     "project": Json::string(self.project),
     "commit": Json::string(self.commit),
     "tree": Json::string(self.tree),
+    "changed": {
+      "count": number(self.changed.length()),
+      "first": strings(self.changed.iter().take(NAMED).to_array()),
+    },
     "counts": {
       "checks": number(self.checks.length()),
       "passed": number(passed),

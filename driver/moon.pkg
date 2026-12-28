@@ -3,6 +3,8 @@
 supported_targets = "+native"
 
 import {
+  "rollcall/claims",
+  "rollcall/manifest",
   "rollcall/roll",
   "rollcall/verdict",
   "moonbitlang/core/async",

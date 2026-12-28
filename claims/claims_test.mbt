@@ -24,6 +24,7 @@ fn judged(
   files : Array[@claims.File],
   covers : Array[String],
   left_out~ : Map[String, String] = Map([]),
+  written~ : Map[String, String] = Map([]),
 ) -> (Array[String], Array[String]) {
   let findings = @claims.judge(files, {
     name: "lantern",
@@ -33,6 +34,7 @@ fn judged(
     rounds: [],
     checks: [check("Units", covers)],
     left_out,
+    written,
   })
   (findings.unclaimed, findings.idle.map(claim => claim.glob))
 }
@@ -187,11 +189,12 @@ test "an idle claim names its check" {
     rounds: [],
     checks: [check("Units", ["a"]), check("Glow", ["b"])],
     left_out: { "c": "by hand" },
+    written: {},
   }
   assert_eq(@claims.judge([], project).idle, [
-    { check: Some("Units"), glob: "a", },
-    { check: Some("Glow"), glob: "b", },
-    { check: None, glob: "c", },
+    { home: Covers("Units"), glob: "a", },
+    { home: Covers("Glow"), glob: "b", },
+    { home: LeftOut, glob: "c", },
   ])
 }
 
@@ -291,5 +294,18 @@ test "a Swift helper named like a test that takes arguments is no test" {
   assert_eq(
     @claims.File::new("Tests/A.swift", "  func testOpens() async throws {").holds,
     @claims.Holds::Tests,
+  )
+}
+
+///|
+test "an entry of written that is no tracked file is idle, and claims no test" {
+  let files = [plain("test_a.py"), plain("out/table.txt")]
+  assert_eq(
+    judged(files, [], written={
+      "out/*.txt": "a",
+      "gone": "b",
+      "test_a.py": "c",
+    }),
+    (["test_a.py"], ["gone"]),
   )
 }

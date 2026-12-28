@@ -10,13 +10,15 @@ import {
 // Values
 pub const PROBE_LIMIT : Int32 = 10
 
-pub async fn commits(String, String, most~ : Int32) -> Array[Commit]
+pub async fn commits(String, String, most~ : Int32, written? : Bool) -> Array[Commit]
+
+pub async fn committed(String, String) -> Files
 
 pub async fn machine() -> (String, String)
 
 pub async fn run(@roll.Check, needs~ : Array[@roll.Need], root~ : String, env~ : Map[String, String], log~ : String) -> Ran
 
-pub async fn tested_tree(String) -> String
+pub async fn tested(String) -> Files
 
 pub async fn tracked(String, holding? : String) -> Array[String]
 
@@ -34,6 +36,12 @@ pub(all) struct Commit {
   hash : String
   tree : String
 }
+
+pub(all) struct Files {
+  tree : String
+  entries : Map[String, String]
+}
+pub fn Files::differ(Self, Self) -> Array[String]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Ran {

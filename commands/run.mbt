@@ -114,9 +114,18 @@ async fn run(
         checks
       }
       let passed = known - checks.length()
-      let runs = here.call(store, checks)
+      let (runs, changed) = here.call(store, checks)
       let ending = @verdict.ending(checks, runs, round)
       let lines = ending.lines
+      let uncounted = runs.filter(run => run.tree is None)
+      if !uncounted.is_empty() {
+        lines.push(
+          "counts for no commit: \{uncounted.map(run => run.check).join(", ")}",
+        )
+        lines.push(
+          "files that changed meanwhile: \{@view.named(changed)}; when a check only writes a file, declare it under `[written]` in rollcall.toml",
+        )
+      }
       if passed > 0 {
         lines.push("left out: \{passed} passed for these files before")
       }
@@ -157,7 +166,7 @@ async fn Here::unpassed(
   self : Here,
   runs : Array[@roll.Run],
 ) -> Array[@roll.Check] {
-  let tree = @driver.tested_tree(self.root)
+  let tree = @driver.tested(self.root).tree
   let status = @view.status(self.project, runs, commit=self.commit, tree~, history=[
     (self.commit, tree),
   ])
@@ -168,15 +177,19 @@ async fn Here::unpassed(
 
 ///|
 /// Runs `checks`, as many at once as the round says, each in its turn, and
-/// keeps each run as it ends.
+/// keeps each run as it ends. Answers them, and the files that changed while
+/// one ran.
 async fn Here::call(
   self : Here,
   store : @db.Store,
   checks : Array[@roll.Check],
-) -> Array[@roll.Run] {
+) -> (Array[@roll.Run], Array[String]) {
   let jobs = self.round.map_or(1, round => round.jobs)
   let runs = []
-  let ended : @async.Queue[@roll.Run] = @async.Queue(kind=Unbounded)
+  let changed = []
+  let ended : @async.Queue[(@roll.Run, Array[String])] = @async.Queue(
+    kind=Unbounded,
+  )
   @async.with_task_group(async fn(group) {
     let mut pending = checks
     let mut running = []
@@ -191,21 +204,27 @@ async fn Here::call(
           "no check of \{pending.map(check => check.name).join(", ")} can start",
         )
       }
-      let run = ended.get()
+      let (run, names) = ended.get()
+      changed.append(names.filter(name => !changed.contains(name)))
       running = running.filter(check => check.name != run.check)
       runs.push(run)
       @runs.keep(store, { project: self.project.name, runs: [run], }) |> ignore
     }
   })
-  runs
+  changed.sort_by((a, b) => a.lexical_compare(b))
+  (runs, changed)
 }
 
 ///|
-/// One check from its needs to its verdict, told on stderr as it goes.
-async fn Here::one(self : Here, check : @roll.Check) -> @roll.Run {
+/// One check from its needs to its verdict, told on stderr as it goes, and
+/// the files that changed meanwhile.
+async fn Here::one(
+  self : Here,
+  check : @roll.Check,
+) -> (@roll.Run, Array[String]) {
   let name = file_name(check.name)
   let log = "\{self.tmp}/\{name}.log"
-  let before = @driver.tested_tree(self.root)
+  let before = @driver.tested(self.root)
   say("\{check.name} starts")
   let ran = @driver.run(
     check,
@@ -214,7 +233,8 @@ async fn Here::one(self : Here, check : @roll.Check) -> @roll.Run {
     env=self.env,
     log~,
   )
-  let after = @driver.tested_tree(self.root)
+  let after = @driver.tested(self.root)
+  let changed = before.differ(after)
   let outcome = match @verdict.outcome(check, ran.needs, ran.did) {
     NotChecked(reasons) =>
       @roll.Outcome::NotChecked(
@@ -231,8 +251,8 @@ async fn Here::one(self : Here, check : @roll.Check) -> @roll.Run {
   let run = @record.clean({
     check: check.name,
     commit: self.commit,
-    tree: if before == after {
-      Some(after)
+    tree: if before.tree == after.tree {
+      Some(after.tree)
     } else {
       None
     },
@@ -269,8 +289,8 @@ async fn Here::one(self : Here, check : @roll.Check) -> @roll.Run {
   say("\{check.name} \{told} (\{seconds} s)")
   if run.tree is None {
     say(
-      "\{check.name}: the files changed while it ran, so it counts for no commit",
+      "\{check.name}: files changed while it ran, so it counts for no commit: \{@view.named(changed)}",
     )
   }
-  run
+  (run, changed)
 }

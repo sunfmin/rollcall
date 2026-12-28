@@ -9,6 +9,8 @@ import {
 // Values
 pub fn judge(Array[File], @roll.Project) -> Findings
 
+pub fn matches(StringView, StringView) -> Bool
+
 pub fn reads(String) -> Bool
 
 // Errors
@@ -16,7 +18,7 @@ pub fn reads(String) -> Bool
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) struct Claim {
-  check : String?
+  home : Home
   glob : String
 }
 
@@ -38,6 +40,13 @@ pub(all) enum Holds {
   Nothing
   Tests
   Targets(Array[String])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Home {
+  Covers(String)
+  LeftOut
+  Written
 }
 
 // Type aliases

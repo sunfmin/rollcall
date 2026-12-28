@@ -51,7 +51,7 @@ impl @help.Command for Command with fn help(self) {
           #|
           #|Answers `{"green": true, "lines": ["…"], "runs": [{"check": "…", "result": "passed" | "failed" | "not_checked", "reasons": ["…"], "at": …, "seconds": …, …}]}`: `lines` name each check not checked with its reason, and how it ended; a run has the fields `rollcall export` gives it. Exits {const:FAILED} when a check failed or the round is not green, and {const:NOT_CHECKED} when nothing failed and a check was not checked. Only a round can be green with checks not checked. [What counts as what](help:results).
           #|
-          #|A run during which the project's files changed is kept, and counts for no commit.
+          #|A run during which the project's files changed is kept, and counts for no commit: `lines` name the check and the files. Declare a file that checks only write under `[written]` ([the file](help:file)).
         ),
         args=[
           @help.Arg::positional(
@@ -105,7 +105,7 @@ impl @help.Command for Command with fn help(self) {
         text=(
           #|Fails on a test no check claims, a claim that matches nothing, and a CI round its workflow does not run. A static gate step: starts no check.
           #|
-          #|It reads the files git tracks and `.github/workflows`. A test is claimed by a check's `covers`, or explained under `[left-out]` ([the file](help:file)). That a check really runs what it claims cannot be read from scripts: the claim is only made visible.
+          #|It reads the files git tracks and `.github/workflows`. A test is claimed by a check's `covers`, or explained under `[left-out]` ([the file](help:file)). An entry of `[written]` that matches no tracked file is found too. That a check really runs what it claims cannot be read from scripts: the claim is only made visible.
           #|
           #|Answers `{"findings": [{"finding": "…", "fix": "…"}]}`, and exits {const:UNCLAIMED} when there is one.
         ),
@@ -118,6 +118,8 @@ impl @help.Command for Command with fn help(self) {
           #|Answers for a commit which checks passed, failed, were not checked or never ran, on which machine, when and for how long.
           #|
           #|A run counts when it tested the same files as the commit's, so a pass before the commit, or before an amend that changed no file, counts. An older pass is shown as older and never counted. Of one machine the newest run counts; across machines a failure outweighs a pass, and a pass outweighs not checked. `could run on` comes from the needs each machine had in its latest runs.
+          #|
+          #|Without a commit it answers for the files as they are now, and says second how many differ from the commit and which: they explain a list of checks that never ran. Files under `[written]` are no part of the comparison.
           #|
           #|It knows the runs of this machine's store: `rollcall fetch` adds CI's, `rollcall import` another machine's. It exits 0 whatever it found.
         ),
@@ -335,9 +337,13 @@ let file : String =
   #|
   #|[left-out]                          # tests no check runs, each with its reason
   #|"tests/test_by_hand.py" = "a person looks at the lamp"
+  #|
+  #|[written]                           # files checks write, by path or glob, each with why its content is no input
+  #|"docs/timings.txt" = "Speed writes the times it measured, and nothing reads them"
   #|```
   #|
   #|- A check requires `category`, `protects`, `run`, `evidence`, `needs` and `rounds`. `rounds = []` requires `by-hand = "why"`. In a project with a CI round, a check in local rounds alone requires `no-ci = "why"`; one by hand has none. Nothing is defaulted silently, and a wrong file is refused with every fault at once.
+  #|- `[written]` takes a file out of what a pass is held to: its changes, committed or not, take no pass away. So name only a file no check reads. In a glob `*` and `?` stay within a directory and `**` does not.
   #|- The order of the checks in the file is the order they start in.
   #|- Needs built in: `login` (a person's session with windows), `screen` (a physical display), `rosetta`, `xcode`, `program:<name>` (on `PATH`), `library:<name>` (known to `pkg-config`). Every other word is the project's `[need.<word>]`.
   #|- A need is asked on every run, in the process that will run the check. A probe has 10 s, and one that does not answer means not here.
