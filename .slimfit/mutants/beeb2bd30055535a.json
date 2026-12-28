@@ -1,0 +1,22 @@
+{
+  "tree": "97f523b02da6ce4680941d317588a83c420d92de+d1fba762150c532c",
+  "picker": "agent-picker-1",
+  "author": "agent-verdict-1",
+  "picks": {
+    "moonbit": [
+      {
+        "name": "view/status.mbt:170:25: replace && with || in could_run [m-6319719b1eee4fa2]",
+        "why": "A place that only was never asked for a need would be offered as ready beside one that has everything; the tests put only a place that answered no beside a ready one.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      },
+      {
+        "name": "view/status.mbt:157:28: replace && with || in could_run [m-14b06ca169fc6458]",
+        "why": "With only one of the two lists filled the early answer would be skipped and that list lost, so a need no place has, or none was asked for, would go unsaid.",
+        "outcome": "killed",
+        "first_outcome": "killed"
+      }
+    ]
+  },
+  "added_lines": 35
+}
